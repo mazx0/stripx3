@@ -1,9 +1,12 @@
 import 'dart:convert';
+
 import '../../models/strip_state.dart';
 
 /// Protocol message types for StripX WebSocket communication.
 class MsgType {
   MsgType._();
+  static const scenes = 'SCENES';
+  static const edit = 'SCENE_EDIT';
 
   static const String stateUpdate = 'STATE_UPDATE';
   static const String paramChange = 'PARAM_CHANGE';
@@ -19,18 +22,11 @@ class NetworkMessage {
   final dynamic payload;
   final int timestamp;
 
-  NetworkMessage({
-    required this.type,
-    this.payload,
-    int? timestamp,
-  }) : timestamp = timestamp ?? DateTime.now().microsecondsSinceEpoch;
+  NetworkMessage({required this.type, this.payload, int? timestamp})
+    : timestamp = timestamp ?? DateTime.now().microsecondsSinceEpoch;
 
   String serialize() {
-    return jsonEncode({
-      'type': type,
-      'payload': payload,
-      'ts': timestamp,
-    });
+    return jsonEncode({'type': type, 'payload': payload, 'ts': timestamp});
   }
 
   static NetworkMessage? parse(String raw) {

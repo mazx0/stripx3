@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,9 +33,7 @@ void main() async {
 
   runApp(
     ProviderScope(
-      overrides: [
-        storageServiceProvider.overrideWithValue(storage),
-      ],
+      overrides: [storageServiceProvider.overrideWithValue(storage)],
       child: const StripXApp(),
     ),
   );
@@ -67,7 +66,10 @@ class _StripXAppState extends ConsumerState<StripXApp> {
       AudioService().loadDevices(savedAudioId);
 
       // Hook BLE commands so Dashboard sliders & colors send to connected Bluetooth strip
-      ref.read(stripStateProvider.notifier).setBleBroadcastCallback((key, value) {
+      ref.read(stripStateProvider.notifier).setBleBroadcastCallback((
+        key,
+        value,
+      ) {
         final bleNotifier = ref.read(bleProvider.notifier);
         switch (key) {
           case 'power':
@@ -127,11 +129,15 @@ class _StripXAppState extends ConsumerState<StripXApp> {
       });
 
       // Stream dynamic StripX Color Engine animation frames to connected BLE strip
-      final bleFrameThrottler = Throttler(duration: const Duration(milliseconds: 45));
+      final bleFrameThrottler = Throttler(
+        duration: const Duration(milliseconds: 45),
+      );
       AnimationEngine().onFrame = (color, brightness) {
         final bleState = ref.read(bleProvider);
         final stripState = ref.read(stripStateProvider);
-        if (bleState.isConnected && stripState.power && stripState.mode != StripMode.staticMode) {
+        if (bleState.isConnected &&
+            stripState.power &&
+            stripState.mode != StripMode.staticMode) {
           bleFrameThrottler.run(() {
             final r = ((color.r * 255) * brightness).round().clamp(0, 255);
             final g = ((color.g * 255) * brightness).round().clamp(0, 255);

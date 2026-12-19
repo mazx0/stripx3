@@ -16,7 +16,9 @@ enum StripMode {
 
   static StripMode fromString(String? val) {
     return StripMode.values.firstWhere(
-      (m) => m.name.toLowerCase() == (val ?? '').toLowerCase() || m.label.toLowerCase() == (val ?? '').toLowerCase(),
+      (m) =>
+          m.name.toLowerCase() == (val ?? '').toLowerCase() ||
+          m.label.toLowerCase() == (val ?? '').toLowerCase(),
       orElse: () => StripMode.staticMode,
     );
   }
@@ -87,8 +89,9 @@ class StripState {
   factory StripState.fromJson(Map<String, dynamic> json) {
     return StripState(
       power: json['power'] as bool? ?? true,
-      brightness: (json['brightness'] as num?)?.toDouble() ?? 0.85,
-      speed: (json['speed'] as num?)?.toInt() ?? 50,
+      brightness:
+          (json['brightness'] as num?)?.toDouble().clamp(0.0, 1.0) ?? 0.85,
+      speed: (json['speed'] as num?)?.toInt().clamp(1, 100) ?? 50,
       primaryColor: json['primaryColor'] != null
           ? Color((json['primaryColor'] as num).toInt())
           : const Color(0xFF4F8CFF),
@@ -96,9 +99,11 @@ class StripState {
           ? Color((json['secondaryColor'] as num).toInt())
           : const Color(0xFF8B72F8),
       mode: StripMode.fromString(json['mode'] as String?),
-      audioSensitivity: (json['audioSensitivity'] as num?)?.toDouble() ?? 0.65,
+      audioSensitivity:
+          (json['audioSensitivity'] as num?)?.toDouble().clamp(0.0, 1.0) ??
+          0.65,
       smoothTransitions: json['smoothTransitions'] as bool? ?? true,
-      targetFps: (json['targetFps'] as num?)?.toInt() ?? 60,
+      targetFps: (json['targetFps'] as num?)?.toInt().clamp(1, 60) ?? 60,
     );
   }
 

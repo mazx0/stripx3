@@ -22,12 +22,7 @@ class UpdatePlatformInfo {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'url': url,
-      'sha256': sha256,
-      'type': type,
-      'sizeBytes': sizeBytes,
-    };
+    return {'url': url, 'sha256': sha256, 'type': type, 'sizeBytes': sizeBytes};
   }
 }
 
@@ -82,8 +77,18 @@ class UpdateManifest {
   /// Returns true if this manifest version is strictly newer.
   bool isNewerThan(String currentVersion) {
     try {
-      final currentParts = currentVersion.split('+').first.split('.').map((e) => int.tryParse(e) ?? 0).toList();
-      final manifestParts = version.split('+').first.split('.').map((e) => int.tryParse(e) ?? 0).toList();
+      final currentParts = currentVersion
+          .split('+')
+          .first
+          .split('.')
+          .map((e) => int.tryParse(e) ?? 0)
+          .toList();
+      final manifestParts = version
+          .split('+')
+          .first
+          .split('.')
+          .map((e) => int.tryParse(e) ?? 0)
+          .toList();
 
       for (int i = 0; i < 3; i++) {
         final cur = i < currentParts.length ? currentParts[i] : 0;

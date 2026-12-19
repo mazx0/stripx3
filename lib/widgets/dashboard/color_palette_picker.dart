@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 
@@ -28,7 +29,9 @@ class _ColorPalettePickerState extends State<ColorPalettePicker> {
 
   @override
   Widget build(BuildContext context) {
-    final activeTargetColor = _editingSecondary ? widget.secondaryColor : widget.primaryColor;
+    final activeTargetColor = _editingSecondary
+        ? widget.secondaryColor
+        : widget.primaryColor;
     final hsv = HSVColor.fromColor(activeTargetColor);
 
     return Column(
@@ -127,7 +130,12 @@ class _ColorPalettePickerState extends State<ColorPalettePicker> {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text('Continuous Hue Spectrum', style: AppTypography.caption),
-                Text('${hsv.hue.round()}°', style: AppTypography.caption.copyWith(fontFamily: 'monospace')),
+                Text(
+                  '${hsv.hue.round()}°',
+                  style: AppTypography.caption.copyWith(
+                    fontFamily: 'monospace',
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 6),
@@ -153,7 +161,10 @@ class _ColorPalettePickerState extends State<ColorPalettePicker> {
                   activeTrackColor: Colors.transparent,
                   inactiveTrackColor: Colors.transparent,
                   thumbColor: Colors.white,
-                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 10, elevation: 3),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 10,
+                    elevation: 3,
+                  ),
                   overlayColor: Colors.white.withAlpha(40),
                 ),
                 child: ExcludeSemantics(
@@ -163,7 +174,12 @@ class _ColorPalettePickerState extends State<ColorPalettePicker> {
                     max: 360,
                     onChanged: widget.enabled
                         ? (hue) {
-                            final newColor = HSVColor.fromAHSV(1.0, hue, 1.0, 1.0).toColor();
+                            final newColor = HSVColor.fromAHSV(
+                              1.0,
+                              hue,
+                              1.0,
+                              1.0,
+                            ).toColor();
                             if (_editingSecondary) {
                               widget.onSecondaryColorChanged?.call(newColor);
                             } else {
@@ -195,7 +211,9 @@ class _ColorPalettePickerState extends State<ColorPalettePicker> {
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
           decoration: BoxDecoration(
-            color: selected ? AppColors.surfaceHighlight : AppColors.surfaceElevated,
+            color: selected
+                ? AppColors.surfaceHighlight
+                : AppColors.surfaceElevated,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: selected ? AppColors.accent : AppColors.border,
@@ -208,17 +226,16 @@ class _ColorPalettePickerState extends State<ColorPalettePicker> {
               Container(
                 width: 10,
                 height: 10,
-                decoration: BoxDecoration(
-                  color: color,
-                  shape: BoxShape.circle,
-                ),
+                decoration: BoxDecoration(color: color, shape: BoxShape.circle),
               ),
               const SizedBox(width: 6),
               Text(
                 label,
                 style: AppTypography.caption.copyWith(
                   fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                  color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                  color: selected
+                      ? AppColors.textPrimary
+                      : AppColors.textSecondary,
                 ),
               ),
             ],

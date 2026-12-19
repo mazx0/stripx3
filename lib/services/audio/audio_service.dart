@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'dart:math';
+
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
@@ -35,7 +36,8 @@ class AudioService {
   final ValueNotifier<double> audioDbNotifier = ValueNotifier<double>(-60.0);
   final ValueNotifier<bool> isBeatNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<bool> isRealMicNotifier = ValueNotifier<bool>(false);
-  final ValueNotifier<List<InputDevice>> devicesNotifier = ValueNotifier<List<InputDevice>>([]);
+  final ValueNotifier<List<InputDevice>> devicesNotifier =
+      ValueNotifier<List<InputDevice>>([]);
 
   bool get isListening => _isListening;
   double get currentLevel => _currentLevel;
@@ -103,29 +105,31 @@ class AudioService {
 
         isRealMicNotifier.value = true;
         _hasLoggedUnavailable = false;
-        _ampSub = _recorder.onAmplitudeChanged(const Duration(milliseconds: 35)).listen((amp) {
-          final db = amp.current.clamp(-55.0, -5.0);
-          final normalized = (db + 55.0) / 50.0; // 0.0 to 1.0
+        _ampSub = _recorder
+            .onAmplitudeChanged(const Duration(milliseconds: 35))
+            .listen((amp) {
+              final db = amp.current.clamp(-55.0, -5.0);
+              final normalized = (db + 55.0) / 50.0; // 0.0 to 1.0
 
-          // Fast attack, smooth exponential decay for rhythmic lighting bounce
-          if (normalized > _currentLevel) {
-            _currentLevel = normalized;
-          } else {
-            _currentLevel = _currentLevel * 0.82 + normalized * 0.18;
-          }
+              // Fast attack, smooth exponential decay for rhythmic lighting bounce
+              if (normalized > _currentLevel) {
+                _currentLevel = normalized;
+              } else {
+                _currentLevel = _currentLevel * 0.82 + normalized * 0.18;
+              }
 
-          audioDbNotifier.value = amp.current;
-          audioLevelNotifier.value = _currentLevel;
+              audioDbNotifier.value = amp.current;
+              audioLevelNotifier.value = _currentLevel;
 
-          // Detect beat transients
-          if (_currentLevel > 0.55 && normalized > 0.6) {
-            isBeatNotifier.value = true;
-            _beatResetTimer?.cancel();
-            _beatResetTimer = Timer(const Duration(milliseconds: 100), () {
-              isBeatNotifier.value = false;
+              // Detect beat transients
+              if (_currentLevel > 0.55 && normalized > 0.6) {
+                isBeatNotifier.value = true;
+                _beatResetTimer?.cancel();
+                _beatResetTimer = Timer(const Duration(milliseconds: 100), () {
+                  isBeatNotifier.value = false;
+                });
+              }
             });
-          }
-        });
 
         _isListening = true;
         return;
@@ -133,7 +137,9 @@ class AudioService {
     } catch (e) {
       if (!_hasLoggedUnavailable) {
         _hasLoggedUnavailable = true;
-        debugPrint('AudioService mic capture unavailable: $e. Falling back to dynamic beat synth.');
+        debugPrint(
+          'AudioService mic capture unavailable: $e. Falling back to dynamic beat synth.',
+        );
       }
     } finally {
       _isStarting = false;

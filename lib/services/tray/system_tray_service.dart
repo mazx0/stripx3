@@ -1,7 +1,9 @@
 import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
+
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/platform_helper.dart';
 
@@ -29,8 +31,14 @@ class SystemTrayService with TrayListener, WindowListener {
       await windowManager.ensureInitialized();
 
       const windowOptions = WindowOptions(
-        size: Size(AppConstants.desktopDefaultWidth, AppConstants.desktopDefaultHeight),
-        minimumSize: Size(AppConstants.desktopMinWidth, AppConstants.desktopMinHeight),
+        size: Size(
+          AppConstants.desktopDefaultWidth,
+          AppConstants.desktopDefaultHeight,
+        ),
+        minimumSize: Size(
+          AppConstants.desktopMinWidth,
+          AppConstants.desktopMinHeight,
+        ),
         center: true,
         backgroundColor: Colors.transparent,
         skipTaskbar: false,
@@ -40,6 +48,7 @@ class SystemTrayService with TrayListener, WindowListener {
 
       await windowManager.waitUntilReadyToShow(windowOptions, () async {
         await windowManager.show();
+        if (await windowManager.isMinimized()) await windowManager.restore();
         await windowManager.focus();
       });
 
@@ -78,25 +87,18 @@ class SystemTrayService with TrayListener, WindowListener {
 
   Future<bool> _setupTray() async {
     try {
-      final iconPath = Platform.isWindows ? 'assets/icons/tray_icon.ico' : 'assets/icons/app_icon.png';
+      final iconPath = Platform.isWindows
+          ? 'assets/icons/tray_icon.ico'
+          : 'assets/icons/app_icon.png';
       await trayManager.setIcon(iconPath);
       await trayManager.setToolTip('StripX v3');
 
       final menu = Menu(
         items: [
-          MenuItem(
-            key: 'show_window',
-            label: 'Show StripX v3',
-          ),
-          MenuItem(
-            key: 'toggle_power',
-            label: 'Toggle Power',
-          ),
+          MenuItem(key: 'show_window', label: 'Show StripX v3'),
+          MenuItem(key: 'toggle_power', label: 'Toggle Power'),
           MenuItem.separator(),
-          MenuItem(
-            key: 'exit_app',
-            label: 'Exit StripX',
-          ),
+          MenuItem(key: 'exit_app', label: 'Exit StripX'),
         ],
       );
 
@@ -152,6 +154,7 @@ class SystemTrayService with TrayListener, WindowListener {
       if (!isVisible) {
         await windowManager.show();
       }
+      if (await windowManager.isMinimized()) await windowManager.restore();
       await windowManager.focus();
     } catch (_) {}
   }

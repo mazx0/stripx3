@@ -25,11 +25,18 @@ android {
         versionName = flutter.versionName
     }
 
+    val keyPath = System.getenv("STRIPX_KEYSTORE")
+    if (keyPath != null) {
+        signingConfigs.create("production") {
+            storeFile = file(keyPath)
+            storePassword = System.getenv("STRIPX_STORE_PASSWORD")
+            keyAlias = System.getenv("STRIPX_ALIAS")
+            keyPassword = System.getenv("STRIPX_KEY_PASSWORD")
+        }
+    }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName(if (keyPath != null) "production" else "debug")
         }
     }
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../constants/app_colors.dart';
 import '../constants/app_typography.dart';
 
@@ -44,10 +45,16 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        labelTextStyle: WidgetStateProperty.resolveWith((states) => AppTypography.caption.copyWith(
-          color: states.contains(WidgetState.selected) ? AppColors.accent : AppColors.textTertiary,
-          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
-        )),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => AppTypography.caption.copyWith(
+            color: states.contains(WidgetState.selected)
+                ? AppColors.accent
+                : AppColors.textTertiary,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w600
+                : FontWeight.w400,
+          ),
+        ),
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
@@ -87,7 +94,10 @@ class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceElevated,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
         hintStyle: AppTypography.caption,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),

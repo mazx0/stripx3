@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+
 import '../../core/constants/app_constants.dart';
 import '../../models/device_info.dart';
 
@@ -8,13 +9,15 @@ import '../../models/device_info.dart';
 class UdpDiscoveryService {
   RawDatagramSocket? _socket;
   Timer? _beaconTimer;
-  final _discoveredController = StreamController<List<DiscoveredDevice>>.broadcast();
+  final _discoveredController =
+      StreamController<List<DiscoveredDevice>>.broadcast();
   final Map<String, DiscoveredDevice> _discoveredMap = {};
 
   Stream<List<DiscoveredDevice>> get discoveredHostsStream =>
       _discoveredController.stream;
 
-  List<DiscoveredDevice> get currentDiscovered => _discoveredMap.values.toList();
+  List<DiscoveredDevice> get currentDiscovered =>
+      _discoveredMap.values.toList();
 
   /// Start host beaconing on PC Desktop.
   /// Broadcasts beacon packet every [AppConstants.autoDiscoveryIntervalSec] seconds,
@@ -140,8 +143,11 @@ class UdpDiscoveryService {
               final msg = jsonDecode(text) as Map<String, dynamic>;
 
               if (msg['type'] == 'BEACON' && msg['service'] == 'stripx3v') {
-                final senderIp = msg['ip'] as String? ?? datagram.address.address;
-                final wsPort = (msg['port'] as num?)?.toInt() ?? AppConstants.defaultWsPort;
+                final senderIp =
+                    msg['ip'] as String? ?? datagram.address.address;
+                final wsPort =
+                    (msg['port'] as num?)?.toInt() ??
+                    AppConstants.defaultWsPort;
                 final hostId = msg['id'] as String? ?? '$senderIp:$wsPort';
                 final hostName = msg['name'] as String? ?? 'StripX PC Host';
                 final platform = msg['platform'] as String? ?? 'Desktop';

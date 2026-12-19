@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../providers/update_provider.dart';
@@ -58,8 +59,8 @@ class UpdateBanner extends StatelessWidget {
               isReady
                   ? 'Update v$version is ready. Restart to apply changes.'
                   : (isDownloading
-                      ? 'Downloading v$version (${(updateState.progress.progress * 100).round()}%)...'
-                      : 'StripX v$version is available.'),
+                        ? 'Downloading v$version (${(updateState.progress.progress * 100).round()}%)...'
+                        : 'StripX v$version is available.'),
               style: AppTypography.caption.copyWith(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w500,
@@ -77,7 +78,9 @@ class UpdateBanner extends StatelessWidget {
             ),
             child: Text(
               'Changelog',
-              style: AppTypography.caption.copyWith(color: AppColors.textSecondary),
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
           const SizedBox(width: 6),

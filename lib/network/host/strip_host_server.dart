@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter/material.dart';
+
 import '../../core/constants/app_constants.dart';
 import '../../models/strip_state.dart';
 import '../protocol/network_messages.dart';
@@ -12,6 +12,13 @@ typedef OnClientsChangedCallback = void Function(List<String> clientIps);
 /// High-performance local HTTP & WebSocket Host Server running on Windows PC.
 /// Built strictly with Dart's asynchronous I/O to guarantee zero UI thread lag.
 class StripHostServer {
+  List<dynamic> Function()? scenes;
+  void Function(Map<String, dynamic>)? edit;
+  String _snapshot() => NetworkMessage(
+    type: MsgType.scenes,
+    payload: scenes?.call() ?? [],
+  ).serialize();
+  void publish() => _broadcastToClients(_snapshot());
   HttpServer? _httpServer;
   final Set<WebSocket> _clients = {};
   StripState _currentState = const StripState();
@@ -50,7 +57,10 @@ class StripHostServer {
 
   void _handleHttpRequest(HttpRequest request) async {
     request.response.headers.add('Access-Control-Allow-Origin', '*');
-    request.response.headers.add('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    request.response.headers.add(
+      'Access-Control-Allow-Methods',
+      'GET, POST, OPTIONS',
+    );
     request.response.headers.add('Access-Control-Allow-Headers', '*');
 
     if (request.method == 'OPTIONS') {
@@ -65,7 +75,10 @@ class StripHostServer {
       if (WebSocketTransformer.isUpgradeRequest(request)) {
         try {
           final socket = await WebSocketTransformer.upgrade(request);
-          _handleNewClient(socket, request.connectionInfo?.remoteAddress.address ?? 'Client');
+          _handleNewClient(
+            socket,
+            request.connectionInfo?.remoteAddress.address ?? 'Client',
+          );
         } catch (_) {
           request.response.statusCode = HttpStatus.internalServerError;
           await request.response.close();
@@ -81,13 +94,15 @@ class StripHostServer {
     if (path == '/health' || path == '/') {
       request.response.statusCode = HttpStatus.ok;
       request.response.headers.contentType = ContentType.json;
-      request.response.write(jsonEncode({
-        'service': 'stripx3v',
-        'status': 'online',
-        'version': AppConstants.appVersion,
-        'clients': _clients.length,
-        'timestamp': DateTime.now().toIso8601String(),
-      }));
+      request.response.write(
+        jsonEncode({
+          'service': 'stripx3v',
+          'status': 'online',
+          'version': AppConstants.appVersion,
+          'clients': _clients.length,
+          'timestamp': DateTime.now().toIso8601String(),
+        }),
+      );
       await request.response.close();
       return;
     }
@@ -112,6 +127,7 @@ class StripHostServer {
     // Send initial full state immediately upon connect
     try {
       socket.add(NetworkMessage.hostWelcome(_currentState));
+      if (scenes != null) socket.add(_snapshot());
     } catch (_) {}
 
     socket.listen(
@@ -133,9 +149,14 @@ class StripHostServer {
   }
 
   void _processClientMessage(String raw, WebSocket sender) {
+    if (raw.length > 65536) return;
     final msg = NetworkMessage.parse(raw);
     if (msg == null) return;
 
+    if (msg.type == MsgType.edit && msg.payload is Map<String, dynamic>) {
+      edit?.call(msg.payload);
+      return;
+    }
     if (msg.type == MsgType.ping) {
       try {
         sender.add(NetworkMessage.pong(msg.timestamp));
@@ -146,11 +167,16 @@ class StripHostServer {
     if (msg.type == MsgType.stateUpdate) {
       if (msg.payload is Map<String, dynamic>) {
         try {
-          final newState = StripState.fromJson(msg.payload as Map<String, dynamic>);
+          final newState = StripState.fromJson(
+            msg.payload as Map<String, dynamic>,
+          );
           _currentState = newState;
           onStateChanged?.call(_currentState);
           // Broadcast to other clients except the sender
-          _broadcastToClients(raw, exclude: sender);
+          _broadcastToClients(
+            NetworkMessage.stateUpdate(_currentState),
+            exclude: sender,
+          );
         } catch (_) {}
       }
       return;
@@ -158,42 +184,30 @@ class StripHostServer {
 
     if (msg.type == MsgType.paramChange) {
       if (msg.payload is Map<String, dynamic>) {
-        final key = msg.payload['key'] as String?;
+        final key = msg.payload['key'];
         final val = msg.payload['value'];
-        if (key != null) {
-          _applyParamChange(key, val);
+        if (key is String && _applyParamChange(key, val)) {
           onStateChanged?.call(_currentState);
           // Broadcast to other clients
-          _broadcastToClients(raw, exclude: sender);
+          _broadcastToClients(
+            NetworkMessage.paramChange(key, _currentState.toJson()[key]),
+            exclude: sender,
+          );
         }
       }
       return;
     }
   }
 
-  void _applyParamChange(String key, dynamic value) {
-    switch (key) {
-      case 'power':
-        if (value is bool) _currentState = _currentState.copyWith(power: value);
-        break;
-      case 'brightness':
-        if (value is num) _currentState = _currentState.copyWith(brightness: value.toDouble());
-        break;
-      case 'speed':
-        if (value is num) _currentState = _currentState.copyWith(speed: value.toInt());
-        break;
-      case 'mode':
-        if (value is String) _currentState = _currentState.copyWith(mode: StripMode.fromString(value));
-        break;
-      case 'primaryColor':
-        if (value is num) _currentState = _currentState.copyWith(primaryColor: Color(value.toInt()));
-        break;
-      case 'secondaryColor':
-        if (value is num) _currentState = _currentState.copyWith(secondaryColor: Color(value.toInt()));
-        break;
-      case 'audioSensitivity':
-        if (value is num) _currentState = _currentState.copyWith(audioSensitivity: value.toDouble());
-        break;
+  bool _applyParamChange(String key, dynamic value) {
+    final data = _currentState.toJson();
+    if (!data.containsKey(key) || value == null) return false;
+    data[key] = value;
+    try {
+      _currentState = StripState.fromJson(data);
+      return true;
+    } catch (_) {
+      return false;
     }
   }
 
@@ -228,19 +242,27 @@ class StripHostServer {
   }
 
   void _notifyClientsChanged() {
-    final ips = _clients.map((c) => 'Client #${c.hashCode.toString().substring(0, 4)}').toList();
+    final ips = _clients
+        .map(
+          (c) => 'Client #${(c.hashCode % 10000).toString().padLeft(4, '0')}',
+        )
+        .toList();
     onClientsChanged?.call(ips);
   }
 
   Future<void> stop() async {
-    for (final client in _clients) {
-      try {
-        await client.close();
-      } catch (_) {}
-    }
-    _clients.clear();
-    await _httpServer?.close(force: true);
+    final server = _httpServer;
     _httpServer = null;
+    final clients = _clients.toList();
+    _clients.clear();
+    await server?.close(force: true);
+    await Future.wait(
+      clients.map((client) async {
+        try {
+          await client.close().timeout(const Duration(seconds: 2));
+        } catch (_) {}
+      }),
+    );
     _notifyClientsChanged();
   }
 }

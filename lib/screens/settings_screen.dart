@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:record/record.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_constants.dart';
-import '../../core/constants/app_typography.dart';
-import '../../core/utils/platform_helper.dart';
-import '../../providers/settings_provider.dart';
-import '../../providers/update_provider.dart';
-import '../../services/audio/audio_service.dart';
-import '../../services/tray/system_tray_service.dart';
-import '../../widgets/common/minimalist_card.dart';
+import '../core/constants/app_colors.dart';
+import '../core/constants/app_constants.dart';
+import '../core/constants/app_typography.dart';
+import '../core/utils/platform_helper.dart';
+import '../providers/settings_provider.dart';
+import '../providers/update_provider.dart';
+import '../services/audio/audio_service.dart';
+import '../services/tray/system_tray_service.dart';
+import '../widgets/common/minimalist_card.dart';
 
 /// Application configuration and preferences screen.
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -21,21 +21,6 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
-  final TextEditingController _manifestUrlController = TextEditingController();
-
-  @override
-  void initState() {
-    super.initState();
-    final settings = ref.read(settingsProvider);
-    _manifestUrlController.text = settings.updateManifestUrl;
-  }
-
-  @override
-  void dispose() {
-    _manifestUrlController.dispose();
-    super.dispose();
-  }
-
   Widget _buildSettingSwitch({
     required String title,
     required String subtitle,
@@ -58,10 +43,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(width: 16),
-          Switch(
-            value: value,
-            onChanged: onChanged,
-          ),
+          Switch(value: value, onChanged: onChanged),
         ],
       ),
     );
@@ -79,16 +61,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: isDesktop ? 26 : 16),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: isDesktop ? 26 : 16,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 820),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Settings', style: AppTypography.titleLarge.copyWith(fontSize: isDesktop ? 28 : 23)),
+                Text(
+                  'Settings',
+                  style: AppTypography.titleLarge.copyWith(
+                    fontSize: isDesktop ? 28 : 23,
+                  ),
+                ),
                 const SizedBox(height: 4),
-                Text('Preferences, audio input, and app updates', style: AppTypography.caption),
+                Text(
+                  'Preferences, audio input, and app updates',
+                  style: AppTypography.caption,
+                ),
                 const SizedBox(height: 16),
 
                 // Background & System Tray (Desktop Only)
@@ -103,7 +96,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           value: settings.minimizeToTray,
                           onChanged: (val) {
                             settingsNotifier.setMinimizeToTray(val);
-                            SystemTrayService().updateMinimizeToTrayPreference(val);
+                            SystemTrayService().updateMinimizeToTrayPreference(
+                              val,
+                            );
                           },
                         ),
                         const Divider(),
@@ -111,7 +106,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           title: 'Auto-Start Host on Launch',
                           subtitle: 'Automatically start the local WebSocket server when the Windows app starts',
                           value: settings.autoStartHost,
-                          onChanged: (val) => settingsNotifier.setAutoStartHost(val),
+                          onChanged: (val) =>
+                              settingsNotifier.setAutoStartHost(val),
                         ),
                       ],
                     ),
@@ -126,61 +122,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     icon: const Icon(Icons.sync, size: 14, color: Colors.black),
                     label: const Text(
                       'Check Now',
-                      style: TextStyle(color: Colors.black, fontWeight: FontWeight.w600, fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.black,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.accent,
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
                       elevation: 0,
                     ),
-                    onPressed: () => updateNotifier.checkForUpdates(quiet: false),
+                    onPressed: () =>
+                        updateNotifier.checkForUpdates(quiet: false),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _buildSettingSwitch(
                         title: 'Quiet Startup Update Check',
-                        subtitle: 'Checks the release manifest on launch and shows an in-app notice when an update is available',
+                        subtitle: 'Check GitHub Releases and download verified updates on startup',
                         value: settings.autoUpdateCheck,
-                        onChanged: (val) => settingsNotifier.setAutoUpdateCheck(val),
-                      ),
-                      const SizedBox(height: 10),
-                      Text('SELF-HOSTED VERSION MANIFEST URL', style: AppTypography.caption),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: TextField(
-                              controller: _manifestUrlController,
-                              decoration: const InputDecoration(
-                                hintText: 'https://...',
-                                prefixIcon: Icon(Icons.cloud_outlined, size: 16),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          ElevatedButton(
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.surfaceElevated,
-                              foregroundColor: AppColors.textPrimary,
-                              side: const BorderSide(color: AppColors.border),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                            ),
-                            onPressed: () {
-                              settingsNotifier.setUpdateManifestUrl(_manifestUrlController.text.trim());
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Update URL saved')),
-                              );
-                            },
-                            child: const Text('Save'),
-                          ),
-                        ],
+                        onChanged: (val) =>
+                            settingsNotifier.setAutoUpdateCheck(val),
                       ),
                       if (updateState.statusMessage != null) ...[
                         const SizedBox(height: 10),
                         Text(
                           updateState.statusMessage!,
-                          style: AppTypography.caption.copyWith(color: AppColors.accent),
+                          style: AppTypography.caption.copyWith(
+                            color: AppColors.accent,
+                          ),
                         ),
                       ],
                     ],
@@ -197,9 +172,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     color: AppColors.textTertiary,
                     onPressed: () {
                       final storage = ref.read(storageServiceProvider);
-                      AudioService().loadDevices(storage.getSelectedAudioDeviceId());
+                      AudioService().loadDevices(
+                        storage.getSelectedAudioDeviceId(),
+                      );
                     },
-                    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                    constraints: const BoxConstraints(
+                      minWidth: 28,
+                      minHeight: 28,
+                    ),
                     padding: EdgeInsets.zero,
                   ),
                   child: Column(
@@ -215,7 +195,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         builder: (context, devices, _) {
                           final selected = AudioService().selectedDevice;
                           return Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
                             decoration: BoxDecoration(
                               color: AppColors.surfaceElevated,
                               borderRadius: BorderRadius.circular(8),
@@ -225,23 +208,40 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                               child: DropdownButton<String>(
                                 value: selected?.id,
                                 hint: Text(
-                                  devices.isEmpty ? 'Default System Audio Input' : 'Select Audio Source...',
+                                  devices.isEmpty
+                                      ? 'Default System Audio Input'
+                                      : 'Select Audio Source...',
                                   style: AppTypography.bodyMuted,
                                 ),
                                 isExpanded: true,
                                 dropdownColor: AppColors.surfaceElevated,
-                                icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary, size: 18),
+                                icon: const Icon(
+                                  Icons.keyboard_arrow_down,
+                                  color: AppColors.textSecondary,
+                                  size: 18,
+                                ),
                                 items: [
                                   const DropdownMenuItem<String>(
                                     value: null,
-                                    child: Text('Default System Audio Input', style: TextStyle(fontSize: 13, color: AppColors.textPrimary)),
+                                    child: Text(
+                                      'Default System Audio Input',
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: AppColors.textPrimary,
+                                      ),
+                                    ),
                                   ),
                                   ...devices.map((d) {
                                     return DropdownMenuItem<String>(
                                       value: d.id,
                                       child: Text(
-                                        d.label.isNotEmpty ? d.label : 'Device ${d.id}',
-                                        style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+                                        d.label.isNotEmpty
+                                            ? d.label
+                                            : 'Device ${d.id}',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: AppColors.textPrimary,
+                                        ),
                                         overflow: TextOverflow.ellipsis,
                                       ),
                                     );
@@ -250,12 +250,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 onChanged: (selectedId) async {
                                   InputDevice? chosen;
                                   if (selectedId != null) {
-                                    final matches = devices.where((d) => d.id == selectedId);
-                                    if (matches.isNotEmpty) chosen = matches.first;
+                                    final matches = devices.where(
+                                      (d) => d.id == selectedId,
+                                    );
+                                    if (matches.isNotEmpty)
+                                      chosen = matches.first;
                                   }
                                   await AudioService().setInputDevice(chosen);
                                   if (selectedId != null) {
-                                    ref.read(storageServiceProvider).setSelectedAudioDeviceId(selectedId);
+                                    ref
+                                        .read(storageServiceProvider)
+                                        .setSelectedAudioDeviceId(selectedId);
                                   }
                                   setState(() {});
                                 },
@@ -270,12 +275,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         decoration: BoxDecoration(
                           color: AppColors.surfaceHighlight.withAlpha(80),
                           borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: AppColors.border.withAlpha(120)),
+                          border: Border.all(
+                            color: AppColors.border.withAlpha(120),
+                          ),
                         ),
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.info_outline, size: 14, color: AppColors.accent),
+                            const Icon(
+                              Icons.info_outline,
+                              size: 14,
+                              color: AppColors.accent,
+                            ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
@@ -298,9 +309,18 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   title: 'ABOUT STRIPX',
                   child: Column(
                     children: [
-                      _buildSpecRow('App version', 'v${AppConstants.appVersion}'),
-                      _buildSpecRow('Local sync', 'WebSocket :${AppConstants.defaultWsPort}'),
-                      _buildSpecRow('Host discovery', 'UDP :${AppConstants.defaultUdpPort}'),
+                      _buildSpecRow(
+                        'App version',
+                        'v${AppConstants.appVersion}',
+                      ),
+                      _buildSpecRow(
+                        'Local sync',
+                        'WebSocket :${AppConstants.defaultWsPort}',
+                      ),
+                      _buildSpecRow(
+                        'Host discovery',
+                        'UDP :${AppConstants.defaultUdpPort}',
+                      ),
                       _buildSpecRow('Preferences', 'Stored on this device'),
                     ],
                   ),
@@ -320,7 +340,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: AppTypography.caption.copyWith(color: AppColors.textSecondary)),
+          Text(
+            label,
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
           Text(value, style: AppTypography.mono.copyWith(fontSize: 12)),
         ],
       ),

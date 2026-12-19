@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_constants.dart';
-import '../../core/constants/app_typography.dart';
-import '../../core/utils/platform_helper.dart';
-import '../../models/connection_state.dart';
-import '../../providers/ble_provider.dart';
-import '../../providers/connection_provider.dart';
-import '../../providers/settings_provider.dart';
-import '../../services/ble/ble_service.dart';
-import '../../widgets/common/minimalist_card.dart';
-import '../../widgets/common/status_pill.dart';
+import '../core/constants/app_colors.dart';
+import '../core/constants/app_constants.dart';
+import '../core/constants/app_typography.dart';
+import '../core/utils/platform_helper.dart';
+import '../models/connection_state.dart';
+import '../providers/ble_provider.dart';
+import '../providers/connection_provider.dart';
+import '../providers/settings_provider.dart';
+import '../services/ble/ble_service.dart';
+import '../widgets/common/minimalist_card.dart';
+import '../widgets/common/status_pill.dart';
 
 /// Connection Hub managing Bluetooth (BLE) LED devices and Wi-Fi Host/Client Sync.
 class ConnectionScreen extends ConsumerStatefulWidget {
@@ -45,7 +45,8 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
 
   void _connectManual() {
     final ip = _ipController.text.trim();
-    final port = int.tryParse(_portController.text.trim()) ?? AppConstants.defaultWsPort;
+    final port =
+        int.tryParse(_portController.text.trim()) ?? AppConstants.defaultWsPort;
 
     if (ip.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -70,7 +71,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: isDesktop ? 26 : 16),
+        padding: EdgeInsets.symmetric(
+          horizontal: horizontalPadding,
+          vertical: isDesktop ? 26 : 16,
+        ),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 1000),
@@ -80,29 +84,62 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Devices & sync', style: AppTypography.titleLarge.copyWith(fontSize: isDesktop ? 28 : 23)),
-                        const SizedBox(height: 4),
-                        Text('Bluetooth control and local Wi-Fi sync', style: AppTypography.caption),
-                      ],
-                    )),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Devices & sync',
+                            style: AppTypography.titleLarge.copyWith(
+                              fontSize: isDesktop ? 28 : 23,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Bluetooth control and local Wi-Fi sync',
+                            style: AppTypography.caption,
+                          ),
+                        ],
+                      ),
+                    ),
                     if (isDesktop) ...[
                       const SizedBox(width: 12),
                       if (bleState.isConnected) ...[
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(color: AppColors.accentMuted, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.accent)),
-                          child: Row(mainAxisSize: MainAxisSize.min, children: [
-                            const Icon(Icons.bluetooth_connected, size: 13, color: AppColors.accent),
-                            const SizedBox(width: 4),
-                            Text('BLE: ${bleState.connectedDeviceName ?? "Connected"}', style: AppTypography.caption.copyWith(color: AppColors.accent, fontWeight: FontWeight.w600)),
-                          ]),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.accentMuted,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(color: AppColors.accent),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.bluetooth_connected,
+                                size: 13,
+                                color: AppColors.accent,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'BLE: ${bleState.connectedDeviceName ?? "Connected"}',
+                                style: AppTypography.caption.copyWith(
+                                  color: AppColors.accent,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                         const SizedBox(width: 6),
                       ],
-                      StatusPill(status: connection.status, pingMs: connection.pingMs),
+                      StatusPill(
+                        status: connection.status,
+                        pingMs: connection.pingMs,
+                      ),
                     ],
                   ],
                 ),
@@ -114,7 +151,9 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                     Expanded(
                       child: _buildConnectionModeTab(
                         title: 'Bluetooth (BLE)',
-                        subtitle: bleState.isConnected ? 'Connected to LED Strip' : 'Direct hardware control',
+                        subtitle: bleState.isConnected
+                            ? 'Connected to LED Strip'
+                            : 'Direct hardware control',
                         icon: Icons.bluetooth,
                         isSelected: _activeConnectionTab == 0,
                         onTap: () => setState(() => _activeConnectionTab = 0),
@@ -124,7 +163,9 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                     Expanded(
                       child: _buildConnectionModeTab(
                         title: 'Local Wi-Fi Sync',
-                        subtitle: connection.isConnected ? 'Host / Client Active' : 'PC & Mobile sync link',
+                        subtitle: connection.isConnected
+                            ? 'Host / Client Active'
+                            : 'PC & Mobile sync link',
                         icon: Icons.wifi_tethering,
                         isSelected: _activeConnectionTab == 1,
                         onTap: () => setState(() => _activeConnectionTab = 1),
@@ -135,11 +176,13 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                 const SizedBox(height: 16),
 
                 // Error Message if any
-                if (bleState.errorMessage != null && _activeConnectionTab == 0) ...[
+                if (bleState.errorMessage != null &&
+                    _activeConnectionTab == 0) ...[
                   _buildErrorAlert(bleState.errorMessage!),
                   const SizedBox(height: 16),
                 ],
-                if (connection.errorMessage != null && _activeConnectionTab == 1) ...[
+                if (connection.errorMessage != null &&
+                    _activeConnectionTab == 1) ...[
                   _buildErrorAlert(connection.errorMessage!),
                   const SizedBox(height: 16),
                 ],
@@ -210,12 +253,16 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: isSelected ? AppColors.accent.withAlpha(25) : AppColors.surfaceElevated,
+                  color: isSelected
+                      ? AppColors.accent.withAlpha(25)
+                      : AppColors.surfaceElevated,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(
                   icon,
-                  color: isSelected ? AppColors.accent : AppColors.textSecondary,
+                  color: isSelected
+                      ? AppColors.accent
+                      : AppColors.textSecondary,
                   size: 20,
                 ),
               ),
@@ -228,7 +275,9 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                       title,
                       style: AppTypography.titleMedium.copyWith(
                         fontSize: 14,
-                        color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+                        color: isSelected
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -261,12 +310,18 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
             title: 'CONNECTED BLUETOOTH STRIP',
             trailing: ElevatedButton.icon(
               icon: const Icon(Icons.bluetooth_disabled, size: 14),
-              label: const Text('Disconnect', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              label: const Text(
+                'Disconnect',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.errorMuted,
                 foregroundColor: AppColors.error,
                 side: const BorderSide(color: AppColors.error),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 elevation: 0,
               ),
               onPressed: () => bleNotifier.disconnect(),
@@ -280,7 +335,11 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.success),
                   ),
-                  child: const Icon(Icons.lightbulb, color: AppColors.success, size: 22),
+                  child: const Icon(
+                    Icons.lightbulb,
+                    color: AppColors.success,
+                    size: 22,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -310,7 +369,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
           title: 'SAVED STRIPS (FAST CONNECT)',
           trailing: bleState.savedDevices.isNotEmpty
               ? Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.accent.withAlpha(25),
                     borderRadius: BorderRadius.circular(10),
@@ -345,7 +407,11 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.bookmark_border, size: 24, color: AppColors.textTertiary),
+                      const Icon(
+                        Icons.bookmark_border,
+                        size: 24,
+                        color: AppColors.textTertiary,
+                      ),
                       const SizedBox(height: 8),
                       Text('No saved strips yet', style: AppTypography.body),
                       const SizedBox(height: 2),
@@ -362,24 +428,39 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                     final id = device['id'] ?? '';
                     final name = device['name'] ?? 'LED Strip';
                     final proto = device['protocol'] ?? 'bledom';
-                    final isThisConnected = bleState.isConnected && bleState.connectedDeviceId == id;
-                    final isConnecting = bleState.status == BleStatus.connecting && bleState.connectedDeviceId == id;
+                    final isThisConnected =
+                        bleState.isConnected &&
+                        bleState.connectedDeviceId == id;
+                    final isConnecting =
+                        bleState.status == BleStatus.connecting &&
+                        bleState.connectedDeviceId == id;
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: isThisConnected ? AppColors.surfaceHighlight : AppColors.surfaceElevated,
+                        color: isThisConnected
+                            ? AppColors.surfaceHighlight
+                            : AppColors.surfaceElevated,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isThisConnected ? AppColors.accent : AppColors.border,
+                          color: isThisConnected
+                              ? AppColors.accent
+                              : AppColors.border,
                         ),
                       ),
                       child: Row(
                         children: [
                           Icon(
-                            isThisConnected ? Icons.lightbulb : Icons.lightbulb_outline,
-                            color: isThisConnected ? AppColors.accent : AppColors.textSecondary,
+                            isThisConnected
+                                ? Icons.lightbulb
+                                : Icons.lightbulb_outline,
+                            color: isThisConnected
+                                ? AppColors.accent
+                                : AppColors.textSecondary,
                             size: 20,
                           ),
                           const SizedBox(width: 12),
@@ -391,11 +472,16 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                                   children: [
                                     Text(
                                       name,
-                                      style: AppTypography.titleMedium.copyWith(fontSize: 13),
+                                      style: AppTypography.titleMedium.copyWith(
+                                        fontSize: 13,
+                                      ),
                                     ),
                                     const SizedBox(width: 6),
                                     Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 6,
+                                        vertical: 1,
+                                      ),
                                       decoration: BoxDecoration(
                                         color: AppColors.accent.withAlpha(20),
                                         borderRadius: BorderRadius.circular(4),
@@ -425,7 +511,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                           // Fast Connect or Connected Status
                           if (isThisConnected)
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.successMuted,
                                 borderRadius: BorderRadius.circular(6),
@@ -434,7 +523,11 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.check, size: 12, color: AppColors.success),
+                                  const Icon(
+                                    Icons.check,
+                                    size: 12,
+                                    color: AppColors.success,
+                                  ),
                                   const SizedBox(width: 4),
                                   Text(
                                     'Active',
@@ -468,12 +561,18 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.accent,
                                 foregroundColor: Colors.black,
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
                                 elevation: 0,
                               ),
                               onPressed: isConnecting
                                   ? null
-                                  : () => bleNotifier.connect(id, deviceName: name),
+                                  : () => bleNotifier.connect(
+                                      id,
+                                      deviceName: name,
+                                    ),
                             ),
                           const SizedBox(width: 8),
                           // Remove saved device
@@ -483,7 +582,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                             hoverColor: AppColors.errorMuted,
                             tooltip: 'Remove from saved strips',
                             onPressed: () => bleNotifier.removeSavedDevice(id),
-                            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                            constraints: const BoxConstraints(
+                              minWidth: 28,
+                              minHeight: 28,
+                            ),
                             padding: EdgeInsets.zero,
                           ),
                         ],
@@ -530,9 +632,16 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: bleState.isScanning ? AppColors.errorMuted : AppColors.accent,
-                  side: bleState.isScanning ? const BorderSide(color: AppColors.error) : null,
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  backgroundColor: bleState.isScanning
+                      ? AppColors.errorMuted
+                      : AppColors.accent,
+                  side: bleState.isScanning
+                      ? const BorderSide(color: AppColors.error)
+                      : null,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   elevation: 0,
                 ),
                 onPressed: () {
@@ -575,15 +684,31 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        Text('Scanning for Bluetooth devices...', style: AppTypography.body),
+                        Text(
+                          'Scanning for Bluetooth devices...',
+                          style: AppTypography.body,
+                        ),
                         const SizedBox(height: 4),
-                        Text('Make sure your LED strip is powered on', style: AppTypography.caption),
+                        Text(
+                          'Make sure your LED strip is powered on',
+                          style: AppTypography.caption,
+                        ),
                       ] else ...[
-                        const Icon(Icons.bluetooth_searching, size: 28, color: AppColors.textTertiary),
+                        const Icon(
+                          Icons.bluetooth_searching,
+                          size: 28,
+                          color: AppColors.textTertiary,
+                        ),
                         const SizedBox(height: 10),
-                        Text('No Bluetooth devices scanned yet', style: AppTypography.body),
+                        Text(
+                          'No Bluetooth devices scanned yet',
+                          style: AppTypography.body,
+                        ),
                         const SizedBox(height: 4),
-                        Text('Click "Scan BLE" above to search for nearby strips', style: AppTypography.caption),
+                        Text(
+                          'Click "Scan BLE" above to search for nearby strips',
+                          style: AppTypography.caption,
+                        ),
                       ],
                     ],
                   ),
@@ -591,24 +716,39 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
               else
                 Column(
                   children: bleState.devices.map((device) {
-                    final isThisConnected = bleState.isConnected && bleState.connectedDeviceId == device.id;
-                    final isConnecting = bleState.status == BleStatus.connecting && bleState.connectedDeviceId == device.id;
+                    final isThisConnected =
+                        bleState.isConnected &&
+                        bleState.connectedDeviceId == device.id;
+                    final isConnecting =
+                        bleState.status == BleStatus.connecting &&
+                        bleState.connectedDeviceId == device.id;
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: isThisConnected ? AppColors.surfaceHighlight : AppColors.surfaceElevated,
+                        color: isThisConnected
+                            ? AppColors.surfaceHighlight
+                            : AppColors.surfaceElevated,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isThisConnected ? AppColors.accent : AppColors.border,
+                          color: isThisConnected
+                              ? AppColors.accent
+                              : AppColors.border,
                         ),
                       ),
                       child: Row(
                         children: [
                           Icon(
-                            device.isKnownLed ? Icons.lightbulb_outline : Icons.bluetooth,
-                            color: device.isKnownLed ? AppColors.accent : AppColors.textSecondary,
+                            device.isKnownLed
+                                ? Icons.lightbulb_outline
+                                : Icons.bluetooth,
+                            color: device.isKnownLed
+                                ? AppColors.accent
+                                : AppColors.textSecondary,
                             size: 20,
                           ),
                           const SizedBox(width: 12),
@@ -621,7 +761,8 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                                     Flexible(
                                       child: Text(
                                         device.name,
-                                        style: AppTypography.titleMedium.copyWith(fontSize: 13),
+                                        style: AppTypography.titleMedium
+                                            .copyWith(fontSize: 13),
                                         overflow: TextOverflow.ellipsis,
                                         maxLines: 1,
                                       ),
@@ -629,10 +770,15 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                                     if (device.isKnownLed) ...[
                                       const SizedBox(width: 6),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 6,
+                                          vertical: 1,
+                                        ),
                                         decoration: BoxDecoration(
                                           color: AppColors.accentMuted,
-                                          borderRadius: BorderRadius.circular(4),
+                                          borderRadius: BorderRadius.circular(
+                                            4,
+                                          ),
                                         ),
                                         child: Text(
                                           'LED STRIP',
@@ -649,7 +795,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                                 const SizedBox(height: 2),
                                 Text(
                                   'ID: ${device.id} • Signal: ${device.rssi} dBm',
-                                  style: AppTypography.mono.copyWith(fontSize: 11, color: AppColors.textSecondary),
+                                  style: AppTypography.mono.copyWith(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
                                 ),
                               ],
                             ),
@@ -658,20 +807,35 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                             onPressed: isConnecting
                                 ? null
                                 : (isThisConnected
-                                    ? () => bleNotifier.disconnect()
-                                    : () => bleNotifier.connect(device.id, deviceName: device.name)),
+                                      ? () => bleNotifier.disconnect()
+                                      : () => bleNotifier.connect(
+                                          device.id,
+                                          deviceName: device.name,
+                                        )),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: isThisConnected ? AppColors.errorMuted : AppColors.accent,
-                              foregroundColor: isThisConnected ? AppColors.error : Colors.black,
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                              backgroundColor: isThisConnected
+                                  ? AppColors.errorMuted
+                                  : AppColors.accent,
+                              foregroundColor: isThisConnected
+                                  ? AppColors.error
+                                  : Colors.black,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 6,
+                              ),
                               elevation: 0,
                               minimumSize: Size.zero,
                             ),
                             child: Text(
                               isConnecting
                                   ? 'Linking...'
-                                  : (isThisConnected ? 'Disconnect' : 'Connect'),
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                                  : (isThisConnected
+                                        ? 'Disconnect'
+                                        : 'Connect'),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                         ],
@@ -690,10 +854,26 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildGuideStep('1', 'Turn On Your Strip', 'Ensure the LED strip power adapter is plugged into the wall and glowing.'),
-              _buildGuideStep('2', 'Enable Bluetooth', 'Ensure Bluetooth is turned on in your Windows / Android system settings.'),
-              _buildGuideStep('3', 'Scan & Pair', 'Click "Scan BLE". When your strip appears (e.g. ELK-BLEDOM, Triones), click "Connect".'),
-              _buildGuideStep('4', 'Control Dashboard', 'Once connected, adjusting colors, sliders, and power will immediately send packets over Bluetooth!'),
+              _buildGuideStep(
+                '1',
+                'Turn On Your Strip',
+                'Ensure the LED strip power adapter is plugged into the wall and glowing.',
+              ),
+              _buildGuideStep(
+                '2',
+                'Enable Bluetooth',
+                'Ensure Bluetooth is turned on in your Windows / Android system settings.',
+              ),
+              _buildGuideStep(
+                '3',
+                'Scan & Pair',
+                'Click "Scan BLE". When your strip appears (e.g. ELK-BLEDOM, Triones), click "Connect".',
+              ),
+              _buildGuideStep(
+                '4',
+                'Control Dashboard',
+                'Once connected, adjusting colors, sliders, and power will immediately send packets over Bluetooth!',
+              ),
             ],
           ),
         ),
@@ -729,7 +909,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTypography.titleMedium.copyWith(fontSize: 13)),
+                Text(
+                  title,
+                  style: AppTypography.titleMedium.copyWith(fontSize: 13),
+                ),
                 Text(description, style: AppTypography.caption),
               ],
             ),
@@ -805,7 +988,9 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.surfaceHighlight : AppColors.surfaceElevated,
+            color: isSelected
+                ? AppColors.surfaceHighlight
+                : AppColors.surfaceElevated,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected ? AppColors.accent : AppColors.border,
@@ -827,7 +1012,9 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                     Text(
                       title,
                       style: AppTypography.titleMedium.copyWith(
-                        color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+                        color: isSelected
+                            ? AppColors.textPrimary
+                            : AppColors.textSecondary,
                         fontSize: 14,
                       ),
                     ),
@@ -848,7 +1035,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
     );
   }
 
-  Widget _buildHostControls(AppConnectionState connection, ConnectionNotifier notifier) {
+  Widget _buildHostControls(
+    AppConnectionState connection,
+    ConnectionNotifier notifier,
+  ) {
     final isOnline = connection.status == ConnectionStatus.hosting;
 
     return MinimalistCard(
@@ -899,7 +1089,11 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.wifi_tethering, size: 18, color: AppColors.accent),
+                const Icon(
+                  Icons.wifi_tethering,
+                  size: 18,
+                  color: AppColors.accent,
+                ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -964,7 +1158,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
               children: connection.connectedClientIps.map((client) {
                 return Container(
                   margin: const EdgeInsets.only(bottom: 6),
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.surfaceElevated,
                     borderRadius: BorderRadius.circular(6),
@@ -972,11 +1169,18 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(Icons.phone_android, size: 14, color: AppColors.success),
+                      const Icon(
+                        Icons.phone_android,
+                        size: 14,
+                        color: AppColors.success,
+                      ),
                       const SizedBox(width: 8),
                       Text(client, style: AppTypography.caption),
                       const Spacer(),
-                      const StatusPill(status: ConnectionStatus.connected, showPing: false),
+                      const StatusPill(
+                        status: ConnectionStatus.connected,
+                        showPing: false,
+                      ),
                     ],
                   ),
                 );
@@ -1035,30 +1239,43 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                         ),
                       ),
                       const SizedBox(width: 12),
-                      Text('Scanning Wi-Fi broadcast...', style: AppTypography.caption),
+                      Text(
+                        'Scanning Wi-Fi broadcast...',
+                        style: AppTypography.caption,
+                      ),
                     ],
                   ),
                 )
               else
                 Column(
                   children: connection.discoveredHosts.map((host) {
-                    final isThisConnected = isConnected && connection.activeIp == host.ip;
+                    final isThisConnected =
+                        isConnected && connection.activeIp == host.ip;
 
                     return Container(
                       margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
                       decoration: BoxDecoration(
-                        color: isThisConnected ? AppColors.surfaceHighlight : AppColors.surfaceElevated,
+                        color: isThisConnected
+                            ? AppColors.surfaceHighlight
+                            : AppColors.surfaceElevated,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isThisConnected ? AppColors.accent : AppColors.border,
+                          color: isThisConnected
+                              ? AppColors.accent
+                              : AppColors.border,
                         ),
                       ),
                       child: Row(
                         children: [
                           Icon(
                             Icons.laptop_chromebook,
-                            color: isThisConnected ? AppColors.accent : AppColors.textSecondary,
+                            color: isThisConnected
+                                ? AppColors.accent
+                                : AppColors.textSecondary,
                             size: 20,
                           ),
                           const SizedBox(width: 12),
@@ -1066,25 +1283,48 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(host.name, style: AppTypography.titleMedium.copyWith(fontSize: 13)),
-                                Text('${host.ip}:${host.port}', style: AppTypography.mono.copyWith(fontSize: 11)),
+                                Text(
+                                  host.name,
+                                  style: AppTypography.titleMedium.copyWith(
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                Text(
+                                  '${host.ip}:${host.port}',
+                                  style: AppTypography.mono.copyWith(
+                                    fontSize: 11,
+                                  ),
+                                ),
                               ],
                             ),
                           ),
                           ElevatedButton(
                             onPressed: isThisConnected
                                 ? () => notifier.disconnectClient()
-                                : () => notifier.connectToHost(host.ip, port: host.port),
+                                : () => notifier.connectToHost(
+                                    host.ip,
+                                    port: host.port,
+                                  ),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: isThisConnected ? AppColors.errorMuted : AppColors.accent,
-                              foregroundColor: isThisConnected ? AppColors.error : Colors.black,
-                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                              backgroundColor: isThisConnected
+                                  ? AppColors.errorMuted
+                                  : AppColors.accent,
+                              foregroundColor: isThisConnected
+                                  ? AppColors.error
+                                  : Colors.black,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
                               elevation: 0,
                               minimumSize: Size.zero,
                             ),
                             child: Text(
                               isThisConnected ? 'Disconnect' : 'Connect',
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                         ],
@@ -1142,7 +1382,10 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                   runSpacing: 6,
                   children: settings.recentIps.map((ip) {
                     return ActionChip(
-                      label: Text(ip, style: AppTypography.mono.copyWith(fontSize: 11)),
+                      label: Text(
+                        ip,
+                        style: AppTypography.mono.copyWith(fontSize: 11),
+                      ),
                       backgroundColor: AppColors.surfaceElevated,
                       side: const BorderSide(color: AppColors.border),
                       padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -1169,9 +1412,15 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                     style: const TextStyle(fontWeight: FontWeight.w700),
                   ),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isConnected ? AppColors.errorMuted : AppColors.accent,
-                    foregroundColor: isConnected ? AppColors.error : Colors.black,
-                    side: isConnected ? const BorderSide(color: AppColors.error) : null,
+                    backgroundColor: isConnected
+                        ? AppColors.errorMuted
+                        : AppColors.accent,
+                    foregroundColor: isConnected
+                        ? AppColors.error
+                        : Colors.black,
+                    side: isConnected
+                        ? const BorderSide(color: AppColors.error)
+                        : null,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     elevation: 0,
                   ),

@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:universal_ble/universal_ble.dart';
+
 import '../../models/strip_state.dart';
 import 'ble_protocol.dart';
 
@@ -36,18 +38,17 @@ class DiscoveredBleDevice {
   }
 }
 
-enum BleStatus {
-  idle,
-  scanning,
-  connecting,
-  connected,
-  disconnecting,
-  error,
-}
+enum BleStatus { idle, scanning, connecting, connected, disconnecting, error }
 
-typedef OnBleDeviceListChanged = void Function(List<DiscoveredBleDevice> devices);
+typedef OnBleDeviceListChanged = void Function(
+  List<DiscoveredBleDevice> devices,
+);
 typedef OnBleStatusChanged = void Function(BleStatus status, String? message);
-typedef OnBleConnectedCallback = void Function(String id, String name, BleProtocolType protocol);
+typedef OnBleConnectedCallback = void Function(
+  String id,
+  String name,
+  BleProtocolType protocol,
+);
 
 /// Cross-platform Bluetooth Low Energy service for Windows Desktop and Android.
 /// Connects to LED strip controllers (ELK-BLEDOM, Triones, Zengge, etc.) and writes commands.
@@ -101,7 +102,9 @@ class BleService {
           return;
         }
 
-        final displayName = name.isNotEmpty ? name : 'BLE Device (${dev.deviceId.substring(0, 5)})';
+        final displayName = name.isNotEmpty
+            ? name
+            : 'BLE Device (${dev.deviceId.substring(0, 5)})';
         final item = DiscoveredBleDevice(
           id: dev.deviceId,
           name: displayName,
@@ -137,7 +140,8 @@ class BleService {
     await stopScan();
     _setStatus(BleStatus.connecting);
     _connectedDeviceId = deviceId;
-    _connectedDeviceName = deviceName ?? _devices[deviceId]?.name ?? 'LED Strip';
+    _connectedDeviceName =
+        deviceName ?? _devices[deviceId]?.name ?? 'LED Strip';
 
     try {
       await UniversalBle.connect(
@@ -147,11 +151,12 @@ class BleService {
 
       // Listen for unexpected disconnections
       _connectionSub?.cancel();
-      _connectionSub = UniversalBle.connectionStream(deviceId).listen((connected) {
-        if (!connected && _status == BleStatus.connected) {
-          _handleDisconnected();
-        }
-      });
+      _connectionSub = UniversalBle.connectionStream(deviceId)
+          .listen((connected) {
+            if (!connected && _status == BleStatus.connected) {
+              _handleDisconnected();
+            }
+          });
 
       // Discover services & characteristics
       final services = await UniversalBle.discoverServices(deviceId);
@@ -164,9 +169,14 @@ class BleService {
 
       for (final service in services) {
         for (final char in service.characteristics) {
-          final isMatch = targetChars.any((tc) => tc.toLowerCase() == char.uuid.toLowerCase());
-          final canWrite = char.properties.contains(CharacteristicProperty.write) ||
-              char.properties.contains(CharacteristicProperty.writeWithoutResponse);
+          final isMatch = targetChars.any(
+            (tc) => tc.toLowerCase() == char.uuid.toLowerCase(),
+          );
+          final canWrite =
+              char.properties.contains(CharacteristicProperty.write) ||
+              char.properties.contains(
+                CharacteristicProperty.writeWithoutResponse,
+              );
 
           if (isMatch || (canWrite && !foundChar)) {
             _writeServiceUuid = service.uuid;
@@ -178,13 +188,19 @@ class BleService {
         if (foundChar && _writeCharUuid != null) break;
       }
 
-      if (!foundChar && services.isNotEmpty && services.first.characteristics.isNotEmpty) {
+      if (!foundChar &&
+          services.isNotEmpty &&
+          services.first.characteristics.isNotEmpty) {
         _writeServiceUuid = services.first.uuid;
         _writeCharUuid = services.first.characteristics.first.uuid;
       }
 
       _setStatus(BleStatus.connected);
-      onDeviceConnected?.call(_connectedDeviceId!, _connectedDeviceName!, _activeProtocol);
+      onDeviceConnected?.call(
+        _connectedDeviceId!,
+        _connectedDeviceName!,
+        _activeProtocol,
+      );
       return true;
     } catch (e) {
       _setStatus(BleStatus.error, 'Failed to connect: $e');
@@ -196,35 +212,40 @@ class BleService {
 
   /// Send RGB color packet over BLE
   Future<void> sendColor(int r, int g, int b) async {
-    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null) return;
+    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null)
+      return;
     final cmd = BleProtocol.buildColorCmd(r, g, b, _activeProtocol);
     await _writeBytes(cmd);
   }
 
   /// Send Brightness packet over BLE (0.0 to 1.0)
   Future<void> sendBrightness(double brightness) async {
-    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null) return;
+    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null)
+      return;
     final cmd = BleProtocol.buildBrightnessCmd(brightness, _activeProtocol);
     await _writeBytes(cmd);
   }
 
   /// Send Power state packet over BLE
   Future<void> sendPower(bool on) async {
-    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null) return;
+    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null)
+      return;
     final cmd = BleProtocol.buildPowerCmd(on, _activeProtocol);
     await _writeBytes(cmd);
   }
 
   /// Send Speed packet over BLE (1 to 100)
   Future<void> sendSpeed(int speed) async {
-    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null) return;
+    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null)
+      return;
     final cmd = BleProtocol.buildSpeedCmd(speed, _activeProtocol);
     await _writeBytes(cmd);
   }
 
   /// Send native Hardware Mode command over BLE (e.g. rainbow, breathing, strobe)
   Future<void> sendMode(StripMode mode, int speed) async {
-    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null) return;
+    if (!isConnected || _writeServiceUuid == null || _writeCharUuid == null)
+      return;
     final cmd = BleProtocol.buildHardwareModeCmd(mode, speed, _activeProtocol);
     if (cmd != null) {
       await _writeBytes(cmd);
@@ -232,7 +253,10 @@ class BleService {
   }
 
   Future<void> _writeBytes(Uint8List bytes) async {
-    if (_connectedDeviceId == null || _writeServiceUuid == null || _writeCharUuid == null) return;
+    if (_connectedDeviceId == null ||
+        _writeServiceUuid == null ||
+        _writeCharUuid == null)
+      return;
     try {
       await UniversalBle.write(
         _connectedDeviceId!,

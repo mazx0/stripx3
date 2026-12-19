@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/connection_state.dart';
@@ -102,7 +103,9 @@ class StatusPill extends StatelessWidget {
             ],
           ),
         ),
-        if (showPing && (status == ConnectionStatus.connected || status == ConnectionStatus.hosting)) ...[
+        if (showPing &&
+            (status == ConnectionStatus.connected ||
+                status == ConnectionStatus.hosting)) ...[
           const SizedBox(width: 6),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -114,11 +117,7 @@ class StatusPill extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.bolt_outlined,
-                  size: 13,
-                  color: _getPingColor(),
-                ),
+                Icon(Icons.bolt_outlined, size: 13, color: _getPingColor()),
                 const SizedBox(width: 3),
                 Text(
                   status == ConnectionStatus.hosting ? 'Local' : '${pingMs}ms',

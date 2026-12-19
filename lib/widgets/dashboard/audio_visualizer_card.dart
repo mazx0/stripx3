@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../services/audio/audio_service.dart';
@@ -10,10 +11,7 @@ import '../../services/storage/storage_service.dart';
 class AudioVisualizerCard extends StatefulWidget {
   final StorageService? storage;
 
-  const AudioVisualizerCard({
-    super.key,
-    this.storage,
-  });
+  const AudioVisualizerCard({super.key, this.storage});
 
   @override
   State<AudioVisualizerCard> createState() => _AudioVisualizerCardState();
@@ -58,7 +56,11 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                 final titleWidget = Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.graphic_eq, color: AppColors.accent, size: 18),
+                    const Icon(
+                      Icons.graphic_eq,
+                      color: AppColors.accent,
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       'AUDIO SYNC TELEMETRY',
@@ -79,12 +81,19 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                       valueListenable: _audioService.isRealMicNotifier,
                       builder: (context, isMic, _) {
                         return Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
-                            color: isMic ? AppColors.successMuted : AppColors.warningMuted,
+                            color: isMic
+                                ? AppColors.successMuted
+                                : AppColors.warningMuted,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: isMic ? AppColors.success : AppColors.warning,
+                              color: isMic
+                                  ? AppColors.success
+                                  : AppColors.warning,
                             ),
                           ),
                           child: Row(
@@ -94,7 +103,9 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                                 width: 6,
                                 height: 6,
                                 decoration: BoxDecoration(
-                                  color: isMic ? AppColors.success : AppColors.warning,
+                                  color: isMic
+                                      ? AppColors.success
+                                      : AppColors.warning,
                                   shape: BoxShape.circle,
                                 ),
                               ),
@@ -104,7 +115,9 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                                 style: AppTypography.caption.copyWith(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w700,
-                                  color: isMic ? AppColors.success : AppColors.warning,
+                                  color: isMic
+                                      ? AppColors.success
+                                      : AppColors.warning,
                                 ),
                               ),
                             ],
@@ -119,12 +132,19 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                       builder: (context, isBeat, _) {
                         return AnimatedContainer(
                           duration: const Duration(milliseconds: 90),
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
-                            color: isBeat ? AppColors.accent : AppColors.surfaceElevated,
+                            color: isBeat
+                                ? AppColors.accent
+                                : AppColors.surfaceElevated,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
-                              color: isBeat ? AppColors.accent : AppColors.border,
+                              color: isBeat
+                                  ? AppColors.accent
+                                  : AppColors.border,
                             ),
                             boxShadow: isBeat
                                 ? [
@@ -132,7 +152,7 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                                       color: AppColors.accent.withAlpha(120),
                                       blurRadius: 8,
                                       spreadRadius: 1,
-                                    )
+                                    ),
                                   ]
                                 : null,
                           ),
@@ -141,7 +161,9 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                             style: AppTypography.caption.copyWith(
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
-                              color: isBeat ? Colors.black : AppColors.textTertiary,
+                              color: isBeat
+                                  ? Colors.black
+                                  : AppColors.textTertiary,
                             ),
                           ),
                         );
@@ -163,10 +185,7 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
 
                 return Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    titleWidget,
-                    badgesWidget,
-                  ],
+                  children: [titleWidget, badgesWidget],
                 );
               },
             ),
@@ -183,7 +202,10 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('Live Input Level', style: AppTypography.bodyMuted),
+                        Text(
+                          'Live Input Level',
+                          style: AppTypography.bodyMuted,
+                        ),
                         Row(
                           children: [
                             Text(
@@ -271,20 +293,29 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                               ? const SizedBox(
                                   width: 14,
                                   height: 14,
-                                  child: CircularProgressIndicator(strokeWidth: 1.5, color: AppColors.accent),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 1.5,
+                                    color: AppColors.accent,
+                                  ),
                                 )
                               : const Icon(Icons.refresh, size: 16),
                           tooltip: 'Rescan Audio Devices',
                           color: AppColors.textTertiary,
                           onPressed: _loadingDevices ? null : _loadDevices,
-                          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                          constraints: const BoxConstraints(
+                            minWidth: 28,
+                            minHeight: 28,
+                          ),
                           padding: EdgeInsets.zero,
                         ),
                       ],
                     ),
                     const SizedBox(height: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.surfaceElevated,
                         borderRadius: BorderRadius.circular(8),
@@ -294,23 +325,40 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                         child: DropdownButton<String>(
                           value: _audioService.selectedDevice?.id,
                           hint: Text(
-                            devices.isEmpty ? 'System Default Audio Input' : 'Select Audio Source...',
+                            devices.isEmpty
+                                ? 'System Default Audio Input'
+                                : 'Select Audio Source...',
                             style: AppTypography.bodyMuted,
                           ),
                           isExpanded: true,
                           dropdownColor: AppColors.surfaceElevated,
-                          icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary, size: 18),
+                          icon: const Icon(
+                            Icons.keyboard_arrow_down,
+                            color: AppColors.textSecondary,
+                            size: 18,
+                          ),
                           items: [
                             const DropdownMenuItem<String>(
                               value: null,
-                              child: Text('Default System Audio Input', style: TextStyle(fontSize: 13, color: AppColors.textPrimary)),
+                              child: Text(
+                                'Default System Audio Input',
+                                style: TextStyle(
+                                  fontSize: 13,
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
                             ),
                             ...devices.map((d) {
                               return DropdownMenuItem<String>(
                                 value: d.id,
                                 child: Text(
-                                  d.label.isNotEmpty ? d.label : 'Device ${d.id}',
-                                  style: const TextStyle(fontSize: 13, color: AppColors.textPrimary),
+                                  d.label.isNotEmpty
+                                      ? d.label
+                                      : 'Device ${d.id}',
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: AppColors.textPrimary,
+                                  ),
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               );
@@ -319,12 +367,16 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                           onChanged: (selectedId) async {
                             InputDevice? selected;
                             if (selectedId != null) {
-                              final matches = devices.where((d) => d.id == selectedId);
+                              final matches = devices.where(
+                                (d) => d.id == selectedId,
+                              );
                               if (matches.isNotEmpty) selected = matches.first;
                             }
                             await _audioService.setInputDevice(selected);
                             if (selectedId != null) {
-                              widget.storage?.setSelectedAudioDeviceId(selectedId);
+                              widget.storage?.setSelectedAudioDeviceId(
+                                selectedId,
+                              );
                             }
                             setState(() {});
                           },
@@ -338,12 +390,18 @@ class _AudioVisualizerCardState extends State<AudioVisualizerCard> {
                       decoration: BoxDecoration(
                         color: AppColors.surfaceHighlight.withAlpha(80),
                         borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: AppColors.border.withAlpha(120)),
+                        border: Border.all(
+                          color: AppColors.border.withAlpha(120),
+                        ),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Icon(Icons.info_outline, size: 14, color: AppColors.accent),
+                          const Icon(
+                            Icons.info_outline,
+                            size: 14,
+                            color: AppColors.accent,
+                          ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(

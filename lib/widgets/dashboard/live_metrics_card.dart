@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/connection_state.dart';
@@ -7,10 +8,7 @@ import '../../models/connection_state.dart';
 class LiveMetricsCard extends StatelessWidget {
   final AppConnectionState connection;
 
-  const LiveMetricsCard({
-    super.key,
-    required this.connection,
-  });
+  const LiveMetricsCard({super.key, required this.connection});
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +52,9 @@ class LiveMetricsCard extends StatelessWidget {
                 value: isHost ? '0ms (Host)' : '${connection.pingMs}ms',
                 color: isHost || connection.pingMs < 15
                     ? AppColors.success
-                    : (connection.pingMs < 40 ? AppColors.accent : AppColors.warning),
+                    : (connection.pingMs < 40
+                          ? AppColors.accent
+                          : AppColors.warning),
                 icon: Icons.speed_outlined,
               ),
               const SizedBox(width: 8),

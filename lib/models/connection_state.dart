@@ -1,10 +1,7 @@
 import 'device_info.dart';
 
 /// Connection role: Primary Host (usually PC) or Remote Client (usually Mobile APK).
-enum AppRole {
-  host,
-  client,
-}
+enum AppRole { host, client }
 
 /// Dynamic connection lifecycle status.
 enum ConnectionStatus {
@@ -44,7 +41,8 @@ class AppConnectionState {
   });
 
   bool get isConnected =>
-      status == ConnectionStatus.connected || status == ConnectionStatus.hosting;
+      status == ConnectionStatus.connected ||
+      status == ConnectionStatus.hosting;
 
   AppConnectionState copyWith({
     AppRole? role,

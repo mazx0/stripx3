@@ -21,7 +21,13 @@ class LightingScene {
     return LightingScene(name: name, state: StripState.fromJson(rawState));
   }
 
-  factory LightingScene.preset(String name, Color color, StripMode mode, {double brightness = 0.7, int speed = 45}) {
+  factory LightingScene.preset(
+    String name,
+    Color color,
+    StripMode mode, {
+    double brightness = 0.7,
+    int speed = 45,
+  }) {
     return LightingScene(
       name: name,
       state: StripState(

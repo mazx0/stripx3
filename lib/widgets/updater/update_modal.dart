@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/constants/app_typography.dart';
@@ -26,7 +27,8 @@ class UpdateModal extends StatelessWidget {
     final isDownloading = updateState.status == UpdateStatus.downloading;
     final isReady = updateState.status == UpdateStatus.readyToInstall;
     final version = manifest?.version ?? 'New';
-    final notes = manifest?.releaseNotes ?? 'Maintenance and performance improvements.';
+    final notes =
+        manifest?.releaseNotes ?? 'Maintenance and performance improvements.';
 
     return Dialog(
       backgroundColor: Colors.transparent,
@@ -72,7 +74,10 @@ class UpdateModal extends StatelessWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Update Available', style: AppTypography.titleMedium),
+                        Text(
+                          'Update Available',
+                          style: AppTypography.titleMedium,
+                        ),
                         Text('StripX v$version', style: AppTypography.caption),
                       ],
                     ),
@@ -81,7 +86,10 @@ class UpdateModal extends StatelessWidget {
                 IconButton(
                   icon: const Icon(Icons.close, size: 18),
                   padding: EdgeInsets.zero,
-                  constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 28,
+                  ),
                   color: AppColors.textTertiary,
                   onPressed: onClose,
                 ),
@@ -94,9 +102,16 @@ class UpdateModal extends StatelessWidget {
             // Version tags
             Row(
               children: [
-                _buildVersionPill('Current: v${AppConstants.appVersion}', AppColors.textTertiary),
+                _buildVersionPill(
+                  'Current: v${AppConstants.appVersion}',
+                  AppColors.textTertiary,
+                ),
                 const SizedBox(width: 8),
-                const Icon(Icons.arrow_forward, size: 12, color: AppColors.textTertiary),
+                const Icon(
+                  Icons.arrow_forward,
+                  size: 12,
+                  color: AppColors.textTertiary,
+                ),
                 const SizedBox(width: 8),
                 _buildVersionPill('Latest: v$version', AppColors.accent),
               ],
@@ -139,10 +154,7 @@ class UpdateModal extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    'Downloading update...',
-                    style: AppTypography.caption,
-                  ),
+                  Text('Downloading update...', style: AppTypography.caption),
                   Text(
                     '${(updateState.progress.progress * 100).round()}% • ${updateState.progress.speedKbps.toStringAsFixed(1)} KB/s',
                     style: AppTypography.mono.copyWith(fontSize: 11),
@@ -155,7 +167,9 @@ class UpdateModal extends StatelessWidget {
                 child: LinearProgressIndicator(
                   value: updateState.progress.progress,
                   backgroundColor: AppColors.surfaceHighlight,
-                  valueColor: const AlwaysStoppedAnimation<Color>(AppColors.accent),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    AppColors.accent,
+                  ),
                   minHeight: 6,
                 ),
               ),

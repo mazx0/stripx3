@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/platform_helper.dart';
@@ -27,9 +28,7 @@ class DesktopTitleBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12),
         decoration: const BoxDecoration(
           color: AppColors.background,
-          border: Border(
-            bottom: BorderSide(color: AppColors.border, width: 1),
-          ),
+          border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
         ),
         child: Row(
           children: [
@@ -101,7 +100,9 @@ class DesktopTitleBar extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(4),
-        hoverColor: isClose ? AppColors.error.withAlpha(50) : AppColors.surfaceHighlight,
+        hoverColor: isClose
+            ? AppColors.error.withAlpha(50)
+            : AppColors.surfaceHighlight,
         child: SizedBox(
           width: 34,
           height: 28,

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../models/update_manifest.dart';
-import '../../services/updater/update_service.dart';
+
+import '../models/update_manifest.dart';
+import '../services/updater/update_service.dart';
 import 'settings_provider.dart';
 
 class UpdateState {
@@ -40,7 +41,9 @@ class UpdateState {
       progress: progress ?? this.progress,
       isBannerVisible: isBannerVisible ?? this.isBannerVisible,
       isModalVisible: isModalVisible ?? this.isModalVisible,
-      statusMessage: clearMessage ? null : (statusMessage ?? this.statusMessage),
+      statusMessage: clearMessage
+          ? null
+          : (statusMessage ?? this.statusMessage),
     );
   }
 }
@@ -51,11 +54,14 @@ class UpdateNotifier extends Notifier<UpdateState> {
   @override
   UpdateState build() {
     _updateService.onStatusChanged = (status, msg) {
-      final showBanner = status == UpdateStatus.updateAvailable ||
+      final showBanner =
+          status == UpdateStatus.updateAvailable ||
+          status == UpdateStatus.downloading ||
           status == UpdateStatus.readyToInstall;
       state = state.copyWith(
         status: status,
         statusMessage: msg,
+        clearMessage: msg == null,
         isBannerVisible: showBanner,
         manifest: _updateService.manifest,
       );
@@ -76,20 +82,13 @@ class UpdateNotifier extends Notifier<UpdateState> {
   }
 
   Future<void> checkForUpdates({bool quiet = false}) async {
-    final settings = ref.read(settingsProvider);
-    final manifest = await _updateService.checkForUpdates(
-      manifestUrl: settings.updateManifestUrl,
-    );
+    final manifest = await _updateService.checkForUpdates();
 
     if (manifest != null) {
-      state = state.copyWith(
-        manifest: manifest,
-        isBannerVisible: true,
-      );
-    } else if (!quiet) {
-      state = state.copyWith(
-        statusMessage: 'StripX is currently up to date.',
-      );
+      state = state.copyWith(manifest: manifest, isBannerVisible: true);
+      if (quiet) await downloadUpdate();
+    } else if (!quiet && _updateService.status == UpdateStatus.upToDate) {
+      state = state.copyWith(statusMessage: 'StripX is currently up to date.');
     }
   }
 

@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../../core/constants/app_constants.dart';
 import '../../models/strip_state.dart';
 import '../../models/lighting_scene.dart';
@@ -37,7 +39,8 @@ class StorageService {
   }
 
   int getLastPort() {
-    return _prefs.getInt(AppConstants.keyLastPort) ?? AppConstants.defaultWsPort;
+    return _prefs.getInt(AppConstants.keyLastPort) ??
+        AppConstants.defaultWsPort;
   }
 
   Future<void> saveLastPort(int port) async {
@@ -65,11 +68,7 @@ class StorageService {
   Future<void> saveBleDevice(String id, String name, String protocol) async {
     final list = getSavedBleDevices();
     list.removeWhere((d) => d['id'] == id);
-    list.insert(0, {
-      'id': id,
-      'name': name,
-      'protocol': protocol,
-    });
+    list.insert(0, {'id': id, 'name': name, 'protocol': protocol});
     // Keep up to 8 saved strips
     if (list.length > 8) {
       list.removeRange(8, list.length);
@@ -101,15 +100,6 @@ class StorageService {
 
   Future<void> setAutoUpdateCheck(bool value) async {
     await _prefs.setBool(AppConstants.keyAutoUpdateCheck, value);
-  }
-
-  String getUpdateManifestUrl() {
-    return _prefs.getString(AppConstants.keyUpdateManifestUrl) ??
-        AppConstants.defaultUpdateManifestUrl;
-  }
-
-  Future<void> setUpdateManifestUrl(String url) async {
-    await _prefs.setString(AppConstants.keyUpdateManifestUrl, url);
   }
 
   bool getMinimizeToTray() {
@@ -152,33 +142,50 @@ class StorageService {
   }
 
   Future<void> saveStripState(StripState state) async {
-    await _prefs.setString(AppConstants.keyStripState, jsonEncode(state.toJson()));
+    await _prefs.setString(
+      AppConstants.keyStripState,
+      jsonEncode(state.toJson()),
+    );
   }
 
   // --- User lighting scenes ---
 
   List<LightingScene> getLightingScenes() {
-    final raw = _prefs.getStringList(AppConstants.keyLightingScenes) ?? const [];
-    return raw.map((entry) {
-      try {
-        return LightingScene.fromJson(jsonDecode(entry) as Map<String, dynamic>);
-      } catch (_) {
-        return null;
-      }
-    }).whereType<LightingScene>().toList(growable: false);
+    final raw =
+        _prefs.getStringList(AppConstants.keyLightingScenes) ?? const [];
+    return raw
+        .map((entry) {
+          try {
+            return LightingScene.fromJson(
+              jsonDecode(entry) as Map<String, dynamic>,
+            );
+          } catch (_) {
+            return null;
+          }
+        })
+        .whereType<LightingScene>()
+        .toList(growable: false);
   }
 
   Future<void> saveLightingScene(LightingScene scene) async {
-    final scenes = getLightingScenes().where((item) => item.name.toLowerCase() != scene.name.toLowerCase()).toList();
+    final scenes = getLightingScenes()
+        .where((item) => item.name.toLowerCase() != scene.name.toLowerCase())
+        .toList();
     scenes.insert(0, scene);
     if (scenes.length > AppConstants.maxLightingScenes) {
       scenes.removeRange(AppConstants.maxLightingScenes, scenes.length);
     }
-    await _prefs.setStringList(AppConstants.keyLightingScenes, scenes.map((item) => jsonEncode(item.toJson())).toList());
+    await _prefs.setStringList(
+      AppConstants.keyLightingScenes,
+      scenes.map((item) => jsonEncode(item.toJson())).toList(),
+    );
   }
 
   Future<void> removeLightingScene(String name) async {
     final scenes = getLightingScenes().where((item) => item.name != name);
-    await _prefs.setStringList(AppConstants.keyLightingScenes, scenes.map((item) => jsonEncode(item.toJson())).toList());
+    await _prefs.setStringList(
+      AppConstants.keyLightingScenes,
+      scenes.map((item) => jsonEncode(item.toJson())).toList(),
+    );
   }
 }

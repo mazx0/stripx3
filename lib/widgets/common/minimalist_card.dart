@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 
@@ -47,10 +48,7 @@ class MinimalistCard extends StatelessWidget {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          title!,
-                          style: AppTypography.titleMedium,
-                        ),
+                        Text(title!, style: AppTypography.titleMedium),
                         const SizedBox(height: 8),
                         trailing!,
                       ],
@@ -80,10 +78,7 @@ class MinimalistCard extends StatelessWidget {
             ),
             const Divider(),
           ],
-          Padding(
-            padding: padding,
-            child: child,
-          ),
+          Padding(padding: padding, child: child),
         ],
       ),
     );

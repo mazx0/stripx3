@@ -77,7 +77,18 @@ jobs:
         run: flutter pub get
 
       - name: Build Android Release APK
-        run: flutter build apk --release
+        env:
+          KEY_DATA: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.STRIPX_KEYSTORE_BASE64 || '' }}
+          STRIPX_STORE_PASSWORD: ${{ secrets.STRIPX_STORE_PASSWORD }}
+          STRIPX_ALIAS: ${{ secrets.STRIPX_ALIAS }}
+          STRIPX_KEY_PASSWORD: ${{ secrets.STRIPX_KEY_PASSWORD }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            test -n "$KEY_DATA" || exit 1
+            export STRIPX_KEYSTORE="$RUNNER_TEMP/release.jks"
+            printf '%s' "$KEY_DATA" | base64 -d > "$STRIPX_KEYSTORE"
+          fi
+          flutter build apk --release
 
       - name: Upload Android Artifact
         uses: actions/upload-artifact@v4
@@ -112,7 +123,6 @@ jobs:
           files: |
             artifacts/stripx3v-windows.zip
             artifacts/app-release.apk
-            assets/version.json
           draft: false
           prerelease: false
           generate_release_notes: true

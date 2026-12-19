@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/constants/app_constants.dart';
-import '../../core/utils/throttle.dart';
-import '../../models/strip_state.dart';
-import '../../services/animation/animation_engine.dart';
-import '../../services/storage/storage_service.dart';
+
+import '../core/constants/app_constants.dart';
+import '../core/utils/throttle.dart';
+import '../models/strip_state.dart';
+import '../services/animation/animation_engine.dart';
+import '../services/storage/storage_service.dart';
 
 typedef OnNetworkBroadcastCallback = void Function(String key, dynamic value);
 
@@ -16,13 +17,21 @@ class StripStateNotifier extends Notifier<StripState> {
   late final Throttler _brightnessThrottler;
   late final Throttler _speedThrottler;
   late final Throttler _sensitivityThrottler;
-  final Debouncer _saveDebouncer = Debouncer(duration: const Duration(milliseconds: 500));
+  final Debouncer _saveDebouncer = Debouncer(
+    duration: const Duration(milliseconds: 500),
+  );
 
   @override
   StripState build() {
-    _brightnessThrottler = Throttler(duration: const Duration(milliseconds: AppConstants.sliderThrottleMs));
-    _speedThrottler = Throttler(duration: const Duration(milliseconds: AppConstants.sliderThrottleMs));
-    _sensitivityThrottler = Throttler(duration: const Duration(milliseconds: AppConstants.sliderThrottleMs));
+    _brightnessThrottler = Throttler(
+      duration: const Duration(milliseconds: AppConstants.sliderThrottleMs),
+    );
+    _speedThrottler = Throttler(
+      duration: const Duration(milliseconds: AppConstants.sliderThrottleMs),
+    );
+    _sensitivityThrottler = Throttler(
+      duration: const Duration(milliseconds: AppConstants.sliderThrottleMs),
+    );
 
     return const StripState();
   }
@@ -116,22 +125,8 @@ class StripStateNotifier extends Notifier<StripState> {
 
   /// Apply a complete saved scene in one state transition and synchronize peers.
   void applyState(StripState next) {
-    state = next;
-    AnimationEngine().updateState(state);
-    onNetworkBroadcast?.call('power', next.power);
-    onNetworkBroadcast?.call('brightness', next.brightness);
-    onNetworkBroadcast?.call('speed', next.speed);
-    onNetworkBroadcast?.call('mode', next.mode.name);
-    onNetworkBroadcast?.call('primaryColor', next.primaryColor.toARGB32());
-    onNetworkBroadcast?.call('secondaryColor', next.secondaryColor.toARGB32());
-    onNetworkBroadcast?.call('audioSensitivity', next.audioSensitivity);
-    onNetworkBroadcast?.call('smoothTransitions', next.smoothTransitions);
-    onBleBroadcast?.call('power', next.power);
-    onBleBroadcast?.call('brightness', next.brightness);
-    onBleBroadcast?.call('speed', next.speed);
-    onBleBroadcast?.call('mode', next.mode.name);
-    onBleBroadcast?.call('primaryColor', next.primaryColor.toARGB32());
-    _persist();
+    syncFromNetwork(next);
+    onNetworkBroadcast?.call('scene', next);
   }
 
   void setSmoothTransitions(bool value) {
@@ -142,41 +137,41 @@ class StripStateNotifier extends Notifier<StripState> {
 
   /// Sync full state received from peer over network
   void syncFromNetwork(StripState newState) {
+    _brightnessThrottler.cancel();
+    _speedThrottler.cancel();
+    _sensitivityThrottler.cancel();
+    final previous = state;
     state = newState;
+    final before = previous.toJson();
+    final after = state.toJson();
+    for (final key in [
+      'power',
+      'brightness',
+      'speed',
+      'mode',
+      'primaryColor',
+    ]) {
+      if (key != 'power' && !state.power) continue;
+      if (before[key] != after[key] ||
+          (!previous.power && state.power) ||
+          (key == 'primaryColor' && previous.mode != state.mode)) {
+        onBleBroadcast?.call(key, after[key]);
+      }
+    }
     AnimationEngine().updateState(state);
     _persist();
   }
 
   /// Incremental parameter sync from peer
   void syncParamFromNetwork(String key, dynamic value) {
-    switch (key) {
-      case 'power':
-        if (value is bool) state = state.copyWith(power: value);
-        break;
-      case 'brightness':
-        if (value is num) state = state.copyWith(brightness: value.toDouble());
-        break;
-      case 'speed':
-        if (value is num) state = state.copyWith(speed: value.toInt());
-        break;
-      case 'mode':
-        if (value is String) state = state.copyWith(mode: StripMode.fromString(value));
-        break;
-      case 'primaryColor':
-        if (value is num) state = state.copyWith(primaryColor: Color(value.toInt()));
-        break;
-      case 'secondaryColor':
-        if (value is num) state = state.copyWith(secondaryColor: Color(value.toInt()));
-        break;
-      case 'audioSensitivity':
-        if (value is num) state = state.copyWith(audioSensitivity: value.toDouble());
-        break;
-      case 'smoothTransitions':
-        if (value is bool) state = state.copyWith(smoothTransitions: value);
-        break;
+    final data = state.toJson();
+    if (!data.containsKey(key)) return;
+    data[key] = value;
+    try {
+      syncFromNetwork(StripState.fromJson(data));
+    } on TypeError {
+      return;
     }
-    AnimationEngine().updateState(state);
-    _persist();
   }
 
   void _persist() {

@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+
 import '../../models/strip_state.dart';
 
 enum BleProtocolType {
@@ -76,7 +77,9 @@ class BleProtocol {
 
   /// Detect protocol based on discovered service UUIDs
   static BleProtocolType detectProtocol(List<String> discoveredServices) {
-    final lowerServices = discoveredServices.map((s) => s.toLowerCase()).toList();
+    final lowerServices = discoveredServices
+        .map((s) => s.toLowerCase())
+        .toList();
 
     for (final entry in serviceUuids.entries) {
       for (final uuid in entry.value) {
@@ -97,7 +100,17 @@ class BleProtocol {
     switch (proto) {
       case BleProtocolType.bledom:
         // 9-byte duoCo / ELK-BLEDOM frame
-        return Uint8List.fromList([0x7e, 0x07, 0x05, 0x03, cr, cg, cb, 0x00, 0xef]);
+        return Uint8List.fromList([
+          0x7e,
+          0x07,
+          0x05,
+          0x03,
+          cr,
+          cg,
+          cb,
+          0x00,
+          0xef,
+        ]);
 
       case BleProtocolType.triones:
         // Triones frame: 0x56 R G B 00 F0 AA
@@ -109,9 +122,24 @@ class BleProtocol {
 
       case BleProtocolType.govee:
         final payload = [
-          0x33, 0x05, 0x02, cr, cg, cb,
-          0x00, 0x00, 0x00, 0x00, 0x00,
-          0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+          0x33,
+          0x05,
+          0x02,
+          cr,
+          cg,
+          cb,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
         ];
         int xor = 0;
         for (final byte in payload) {
@@ -131,7 +159,17 @@ class BleProtocol {
     switch (proto) {
       case BleProtocolType.bledom:
         final v = on ? 0x01 : 0x00;
-        return Uint8List.fromList([0x7e, 0x04, 0x04, v, 0x00, 0x00, 0x00, 0x00, 0xef]);
+        return Uint8List.fromList([
+          0x7e,
+          0x04,
+          0x04,
+          v,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0xef,
+        ]);
 
       case BleProtocolType.triones:
         return Uint8List.fromList([0xcc, on ? 0x23 : 0x24, 0x33]);
@@ -142,10 +180,24 @@ class BleProtocol {
       case BleProtocolType.govee:
         final v = on ? 0x01 : 0x00;
         final payload = [
-          0x33, 0x01, v,
-          0x00, 0x00, 0x00, 0x00, 0x00,
-          0x00, 0x00, 0x00, 0x00, 0x00,
-          0x00, 0x00, 0x00, 0x00, 0x00
+          0x33,
+          0x01,
+          v,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
         ];
         int xor = 0;
         for (final byte in payload) {
@@ -161,7 +213,10 @@ class BleProtocol {
   }
 
   /// Build Brightness command packet (0.0 to 1.0)
-  static Uint8List buildBrightnessCmd(double brightness, BleProtocolType proto) {
+  static Uint8List buildBrightnessCmd(
+    double brightness,
+    BleProtocolType proto,
+  ) {
     final pct = (brightness * 100).round().clamp(0, 100);
 
     switch (proto) {
@@ -173,14 +228,37 @@ class BleProtocol {
 
       case BleProtocolType.zengge:
         final bByte = ((brightness * 255).round()).clamp(0, 255);
-        return Uint8List.fromList([0x41, bByte, bByte, bByte, 0x00, 0x00, 0x00, 0x0f]);
+        return Uint8List.fromList([
+          0x41,
+          bByte,
+          bByte,
+          bByte,
+          0x00,
+          0x00,
+          0x00,
+          0x0f,
+        ]);
 
       case BleProtocolType.govee:
         final payload = [
-          0x33, 0x04, pct,
-          0x00, 0x00, 0x00, 0x00, 0x00,
-          0x00, 0x00, 0x00, 0x00, 0x00,
-          0x00, 0x00, 0x00, 0x00, 0x00
+          0x33,
+          0x04,
+          pct,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
+          0x00,
         ];
         int xor = 0;
         for (final byte in payload) {
@@ -210,7 +288,11 @@ class BleProtocol {
   }
 
   /// Build native Hardware Effect Mode command
-  static Uint8List? buildHardwareModeCmd(StripMode mode, int speed, BleProtocolType proto) {
+  static Uint8List? buildHardwareModeCmd(
+    StripMode mode,
+    int speed,
+    BleProtocolType proto,
+  ) {
     final s = speed.clamp(1, 100);
 
     if (proto == BleProtocolType.bledom) {
@@ -236,7 +318,16 @@ class BleProtocol {
         case StripMode.audio:
           return Uint8List.fromList([0x7e, 0x04, 0x07, 0x01, 0xff, 0x00, 0xef]);
       }
-      return Uint8List.fromList([0x7e, 0x05, 0x03, modeId, s, 0xff, 0x00, 0xef]);
+      return Uint8List.fromList([
+        0x7e,
+        0x05,
+        0x03,
+        modeId,
+        s,
+        0xff,
+        0x00,
+        0xef,
+      ]);
     }
 
     if (proto == BleProtocolType.triones) {

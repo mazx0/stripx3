@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+
 import '../../core/constants/app_constants.dart';
 import '../../models/strip_state.dart';
 import '../protocol/network_messages.dart';
@@ -12,6 +13,11 @@ typedef OnPingCallback = void Function(int pingMs);
 /// Remote control client service for Android APK (or desktop in client mode).
 /// Connects to the PC host WebSocket with auto-reconnection and low-latency streaming.
 class StripClientService {
+  int _generation = 0;
+  void Function(List<dynamic>)? scenes;
+  void edit(Map<String, dynamic> data) => _socket?.add(
+    NetworkMessage(type: MsgType.edit, payload: data).serialize(),
+  );
   WebSocket? _socket;
   Timer? _pingTimer;
   Timer? _reconnectTimer;
@@ -30,7 +36,11 @@ class StripClientService {
   int get currentTargetPort => _targetPort;
 
   /// Connect to the host PC at [ip]:[port]
-  Future<bool> connect(String ip, {int port = AppConstants.defaultWsPort}) async {
+  Future<bool> connect(
+    String ip, {
+    int port = AppConstants.defaultWsPort,
+  }) async {
+    final generation = ++_generation;
     _intentionalDisconnect = false;
     _targetIp = ip.trim();
     _targetPort = port;
@@ -39,24 +49,40 @@ class StripClientService {
 
     try {
       final uri = Uri.parse('ws://$_targetIp:$_targetPort/ws');
-      _socket = await WebSocket.connect(
-        uri.toString(),
-      ).timeout(const Duration(seconds: 4));
+      final socket = await WebSocket.connect(uri.toString())
+          .timeout(const Duration(seconds: 4));
 
+      if (generation != _generation) {
+        await socket.close();
+        return false;
+      }
+      _socket = socket;
+      socket.pingInterval = const Duration(seconds: 12);
       _reconnectAttempts = 0;
       onStatusChanged?.call(true, null);
 
       _socket!.listen(
-        _handleMessage,
-        onDone: _handleDisconnect,
-        onError: (err) => _handleDisconnect(error: err.toString()),
+        (data) {
+          if (generation == _generation) _handleMessage(data);
+        },
+        onDone: () {
+          if (generation == _generation) _handleDisconnect();
+        },
+        onError: (err) {
+          if (generation == _generation)
+            _handleDisconnect(error: err.toString());
+        },
         cancelOnError: true,
       );
 
       _startPingLoop();
       return true;
     } catch (e) {
-      onStatusChanged?.call(false, 'Failed to connect to $_targetIp:$_targetPort');
+      if (generation != _generation) return false;
+      onStatusChanged?.call(
+        false,
+        'Failed to connect to $_targetIp:$_targetPort',
+      );
       _scheduleReconnect();
       return false;
     }
@@ -68,6 +94,12 @@ class StripClientService {
     final msg = NetworkMessage.parse(data);
     if (msg == null) return;
 
+    if (msg.type == MsgType.scenes && msg.payload is List) {
+      try {
+        scenes?.call(msg.payload);
+      } catch (_) {}
+      return;
+    }
     if (msg.type == MsgType.pong) {
       if (msg.payload is Map<String, dynamic>) {
         final echo = (msg.payload['echo'] as num?)?.toInt();
@@ -83,7 +115,9 @@ class StripClientService {
     if (msg.type == MsgType.hostWelcome || msg.type == MsgType.stateUpdate) {
       if (msg.payload is Map<String, dynamic>) {
         try {
-          final state = StripState.fromJson(msg.payload as Map<String, dynamic>);
+          final state = StripState.fromJson(
+            msg.payload as Map<String, dynamic>,
+          );
           onStateReceived?.call(state);
         } catch (_) {}
       }
@@ -166,14 +200,16 @@ class StripClientService {
     _reconnectTimer?.cancel();
     if (_socket != null) {
       try {
-        await _socket!.close();
+        final old = _socket!;
+        _socket = null;
+        await old.close().timeout(const Duration(seconds: 2));
       } catch (_) {}
-      _socket = null;
     }
   }
 
   /// Clean disconnection
   Future<void> disconnect() async {
+    _generation++;
     _intentionalDisconnect = true;
     _reconnectAttempts = 0;
     await _cleanupSocket();

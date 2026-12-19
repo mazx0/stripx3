@@ -35,23 +35,21 @@ try {
   Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
 }
 ''');
-        await Process.start(
-          'powershell.exe',
-          [
-            '-NoProfile',
-            '-NonInteractive',
-            '-ExecutionPolicy',
-            'Bypass',
-            '-File',
-            scriptPath,
-            downloadedFilePath,
-            executable,
-            pid.toString(),
-          ],
-          mode: ProcessStartMode.detached,
-        );
+        await Process.start('powershell.exe', [
+          '-NoProfile',
+          '-NonInteractive',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          scriptPath,
+          downloadedFilePath,
+          executable,
+          pid.toString(),
+        ], mode: ProcessStartMode.detached);
       } else {
-        final isPortableExe = extension == '.exe' && !p.basename(downloadedFilePath).toLowerCase().contains('setup');
+        final isPortableExe =
+            extension == '.exe' &&
+            !p.basename(downloadedFilePath).toLowerCase().contains('setup');
         final script = isPortableExe
             ? '''@echo off
 setlocal
@@ -69,7 +67,10 @@ start "" "$downloadedFilePath"
 (goto) 2>nul & del "%~f0"
 ''';
         await File(scriptPath).writeAsString(script);
-        await Process.start('cmd.exe', ['/c', scriptPath], mode: ProcessStartMode.detached);
+        await Process.start('cmd.exe', [
+          '/c',
+          scriptPath,
+        ], mode: ProcessStartMode.detached);
       }
 
       exit(0);

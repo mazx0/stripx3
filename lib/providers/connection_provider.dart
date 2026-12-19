@@ -1,15 +1,17 @@
 import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_constants.dart';
-import '../../core/utils/ip_helper.dart';
-import '../../core/utils/platform_helper.dart';
-import '../../models/connection_state.dart';
-import '../../models/device_info.dart';
-import '../../network/client/strip_client_service.dart';
-import '../../network/discovery/udp_discovery_service.dart';
-import '../../network/host/strip_host_server.dart';
+import '../core/constants/app_constants.dart';
+import '../core/utils/ip_helper.dart';
+import '../core/utils/platform_helper.dart';
+import '../models/connection_state.dart';
+import '../models/device_info.dart';
+import '../network/client/strip_client_service.dart';
+import '../network/discovery/udp_discovery_service.dart';
+import '../network/host/strip_host_server.dart';
 import 'settings_provider.dart';
+import 'scene_provider.dart';
 import 'strip_state_provider.dart';
 
 class ConnectionNotifier extends Notifier<AppConnectionState> {
@@ -21,17 +23,31 @@ class ConnectionNotifier extends Notifier<AppConnectionState> {
 
   @override
   AppConnectionState build() {
-    final defaultRole = PlatformHelper.defaultIsHost ? AppRole.host : AppRole.client;
+    final defaultRole = PlatformHelper.defaultIsHost
+        ? AppRole.host
+        : AppRole.client;
     return AppConnectionState(role: defaultRole);
   }
 
   void initialize() async {
+    final library = ref.read(sceneProvider.notifier);
+    _hostServer.scenes = library.snapshot;
+    _hostServer.edit = library.edit;
+    library.publish = _hostServer.publish;
+    _clientService.scenes = library.receive;
+    library.send = _clientService.edit;
     // Connect state updates with stripStateProvider
     final stripNotifier = ref.read(stripStateProvider.notifier);
     final settings = ref.read(settingsProvider);
 
     stripNotifier.setNetworkBroadcastCallback((key, value) {
-      if (state.role == AppRole.host) {
+      if (key == 'scene') {
+        if (state.role == AppRole.host) {
+          _hostServer.updateStateAndBroadcast(value);
+        } else {
+          _clientService.sendState(value);
+        }
+      } else if (state.role == AppRole.host) {
         _hostServer.broadcastParamChange(key, value);
       } else {
         _clientService.sendParam(key, value);
@@ -61,8 +77,11 @@ class ConnectionNotifier extends Notifier<AppConnectionState> {
     };
 
     _clientService.onStatusChanged = (connected, error) {
+      if (!connected) library.disconnect();
       state = state.copyWith(
-        status: connected ? ConnectionStatus.connected : ConnectionStatus.disconnected,
+        status: connected
+            ? ConnectionStatus.connected
+            : ConnectionStatus.disconnected,
         errorMessage: error,
       );
     };
@@ -180,10 +199,7 @@ class ConnectionNotifier extends Notifier<AppConnectionState> {
 
   Future<void> disconnectClient() async {
     await _clientService.disconnect();
-    state = state.copyWith(
-      status: ConnectionStatus.disconnected,
-      pingMs: 0,
-    );
+    state = state.copyWith(status: ConnectionStatus.disconnected, pingMs: 0);
   }
 
   // --- Role Switching ---
@@ -223,5 +239,5 @@ class ConnectionNotifier extends Notifier<AppConnectionState> {
 
 final connectionProvider =
     NotifierProvider<ConnectionNotifier, AppConnectionState>(() {
-  return ConnectionNotifier();
-});
+      return ConnectionNotifier();
+    });

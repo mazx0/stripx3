@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'app_colors.dart';
 
 /// Clean, sharp typographic styles optimized for readability on desktop and mobile.

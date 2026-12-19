@@ -1,13 +1,13 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../core/constants/app_constants.dart';
-import '../../core/utils/platform_helper.dart';
-import '../../services/storage/storage_service.dart';
-import '../../services/tray/system_tray_service.dart';
+
+import '../core/constants/app_constants.dart';
+import '../core/utils/platform_helper.dart';
+import '../services/storage/storage_service.dart';
+import '../services/tray/system_tray_service.dart';
 
 class AppSettings {
   final bool autoDiscover;
   final bool autoUpdateCheck;
-  final String updateManifestUrl;
   final bool minimizeToTray;
   final bool autoStartHost;
   final int hostPort;
@@ -17,7 +17,6 @@ class AppSettings {
   const AppSettings({
     this.autoDiscover = true,
     this.autoUpdateCheck = true,
-    this.updateManifestUrl = AppConstants.defaultUpdateManifestUrl,
     this.minimizeToTray = true,
     this.autoStartHost = true,
     this.hostPort = AppConstants.defaultWsPort,
@@ -28,7 +27,6 @@ class AppSettings {
   AppSettings copyWith({
     bool? autoDiscover,
     bool? autoUpdateCheck,
-    String? updateManifestUrl,
     bool? minimizeToTray,
     bool? autoStartHost,
     int? hostPort,
@@ -38,7 +36,6 @@ class AppSettings {
     return AppSettings(
       autoDiscover: autoDiscover ?? this.autoDiscover,
       autoUpdateCheck: autoUpdateCheck ?? this.autoUpdateCheck,
-      updateManifestUrl: updateManifestUrl ?? this.updateManifestUrl,
       minimizeToTray: minimizeToTray ?? this.minimizeToTray,
       autoStartHost: autoStartHost ?? this.autoStartHost,
       hostPort: hostPort ?? this.hostPort,
@@ -61,7 +58,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
     state = AppSettings(
       autoDiscover: _storage.getAutoDiscover(),
       autoUpdateCheck: _storage.getAutoUpdateCheck(),
-      updateManifestUrl: _storage.getUpdateManifestUrl(),
       minimizeToTray: _storage.getMinimizeToTray(),
       autoStartHost: _storage.getAutoStartHost(),
       hostPort: _storage.getLastPort(),
@@ -78,11 +74,6 @@ class SettingsNotifier extends Notifier<AppSettings> {
   Future<void> setAutoUpdateCheck(bool value) async {
     state = state.copyWith(autoUpdateCheck: value);
     await _storage.setAutoUpdateCheck(value);
-  }
-
-  Future<void> setUpdateManifestUrl(String url) async {
-    state = state.copyWith(updateManifestUrl: url);
-    await _storage.setUpdateManifestUrl(url);
   }
 
   Future<void> setMinimizeToTray(bool value) async {
@@ -105,10 +96,7 @@ class SettingsNotifier extends Notifier<AppSettings> {
 
   Future<void> addRecentIp(String ip) async {
     await _storage.saveRecentIp(ip);
-    state = state.copyWith(
-      recentIps: _storage.getRecentIps(),
-      lastIp: ip,
-    );
+    state = state.copyWith(recentIps: _storage.getRecentIps(), lastIp: ip);
   }
 }
 
