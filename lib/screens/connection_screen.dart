@@ -65,71 +65,48 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
     final bleNotifier = ref.read(bleProvider.notifier);
     final settings = ref.watch(settingsProvider);
     final isDesktop = PlatformHelper.isDesktop;
-    final horizontalPadding = isDesktop ? 20.0 : 12.0;
+    final horizontalPadding = isDesktop ? 36.0 : 16.0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: isDesktop ? 26 : 16),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
+            constraints: const BoxConstraints(maxWidth: 1000),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header with Badges (Desktop only to prevent redundant status bars on mobile)
-                if (isDesktop) ...[
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Hardware Connection', style: AppTypography.titleLarge),
-                          const SizedBox(height: 2),
-                          Text(
-                            'Direct Bluetooth (BLE) link & Wi-Fi local sync',
-                            style: AppTypography.caption,
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          if (bleState.isConnected) ...[
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: AppColors.accent.withAlpha(25),
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.accent),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Icon(Icons.bluetooth_connected, size: 13, color: AppColors.accent),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    'BLE: ${bleState.connectedDeviceName ?? "Connected"}',
-                                    style: AppTypography.caption.copyWith(
-                                      color: AppColors.accent,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                          ],
-                          StatusPill(
-                            status: connection.status,
-                            pingMs: connection.pingMs,
-                          ),
-                        ],
-                      ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Devices & sync', style: AppTypography.titleLarge.copyWith(fontSize: isDesktop ? 28 : 23)),
+                        const SizedBox(height: 4),
+                        Text('Bluetooth control and local Wi-Fi sync', style: AppTypography.caption),
+                      ],
+                    )),
+                    if (isDesktop) ...[
+                      const SizedBox(width: 12),
+                      if (bleState.isConnected) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(color: AppColors.accentMuted, borderRadius: BorderRadius.circular(14), border: Border.all(color: AppColors.accent)),
+                          child: Row(mainAxisSize: MainAxisSize.min, children: [
+                            const Icon(Icons.bluetooth_connected, size: 13, color: AppColors.accent),
+                            const SizedBox(width: 4),
+                            Text('BLE: ${bleState.connectedDeviceName ?? "Connected"}', style: AppTypography.caption.copyWith(color: AppColors.accent, fontWeight: FontWeight.w600)),
+                          ]),
+                        ),
+                        const SizedBox(width: 6),
+                      ],
+                      StatusPill(status: connection.status, pingMs: connection.pingMs),
                     ],
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                  ],
+                ),
+                const SizedBox(height: 16),
 
                 // Top Connection Hub Tabs (Bluetooth vs Wi-Fi)
                 Row(

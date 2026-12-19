@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stripx3v/models/strip_state.dart';
+import 'package:stripx3v/models/lighting_scene.dart';
 import 'package:stripx3v/models/update_manifest.dart';
 import 'package:stripx3v/network/protocol/network_messages.dart';
 import 'package:stripx3v/services/audio/audio_service.dart';
@@ -29,6 +30,13 @@ void main() {
 
       final reconstructed = StripState.fromJson(json);
       expect(reconstructed, equals(state));
+    });
+
+    test('LightingScene serializes and restores its full strip state', () {
+      final scene = LightingScene.preset('Evening', const Color(0xFFFFB454), StripMode.breathing, brightness: 0.4, speed: 32);
+      final restored = LightingScene.fromJson(scene.toJson());
+      expect(restored.name, 'Evening');
+      expect(restored.state, scene.state);
     });
 
     test('NetworkMessage serialization and protocol parsing', () {

@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_typography.dart';
-import '../../core/utils/platform_helper.dart';
-import '../../providers/ble_provider.dart';
-import '../../providers/connection_provider.dart';
-import '../../providers/update_provider.dart';
-import '../../services/updater/update_service.dart';
-import '../../widgets/common/status_pill.dart';
-import '../../widgets/updater/update_banner.dart';
-import '../../widgets/updater/update_modal.dart';
+import '../core/constants/app_colors.dart';
+import '../core/constants/app_typography.dart';
+import '../core/utils/platform_helper.dart';
+import '../models/connection_state.dart';
+import '../providers/ble_provider.dart';
+import '../providers/connection_provider.dart';
+import '../providers/update_provider.dart';
+import '../services/updater/update_service.dart';
+import '../widgets/common/status_pill.dart';
+import '../widgets/updater/update_banner.dart';
+import '../widgets/updater/update_modal.dart';
 import 'connection_screen.dart';
 import 'dashboard_screen.dart';
+import 'scenes_screen.dart';
 import 'settings_screen.dart';
 
-/// Responsive main application shell for Desktop and Android.
 class MainScreen extends ConsumerStatefulWidget {
   const MainScreen({super.key});
 
@@ -26,333 +27,183 @@ class MainScreen extends ConsumerStatefulWidget {
 class _MainScreenState extends ConsumerState<MainScreen> {
   int _selectedIndex = 0;
 
-  final List<Widget> _screens = const [
+  static const _screens = [
     DashboardScreen(),
     ConnectionScreen(),
+    ScenesScreen(),
     SettingsScreen(),
+  ];
+
+  static const _navItems = [
+    _NavItem('Play', Icons.play_arrow_rounded, Icons.play_arrow_rounded),
+    _NavItem('Devices', Icons.devices_outlined, Icons.devices),
+    _NavItem('Scenes', Icons.auto_awesome_outlined, Icons.auto_awesome),
+    _NavItem('Settings', Icons.tune_outlined, Icons.tune),
   ];
 
   @override
   Widget build(BuildContext context) {
-    final isDesktop = PlatformHelper.isDesktop;
-    final updateState = ref.watch(updateProvider);
-    final updateNotifier = ref.read(updateProvider.notifier);
+    final width = MediaQuery.sizeOf(context).width;
+    final desktopLayout = PlatformHelper.isDesktop && width >= 920;
     final connection = ref.watch(connectionProvider);
-    final bleState = ref.watch(bleProvider);
+    final ble = ref.watch(bleProvider);
+    final update = ref.watch(updateProvider);
+    final updateNotifier = ref.read(updateProvider.notifier);
+    final connected = connection.isConnected || ble.isConnected;
 
-    return Stack(
-      children: [
-        Scaffold(
-          backgroundColor: AppColors.background,
-          body: Column(
-            children: [
-              // Discord-Style Auto-Update Banner
-              UpdateBanner(
-                updateState: updateState,
-                onOpenModal: () => updateNotifier.showModal(),
-                onQuickAction: () {
-                  if (updateState.status == UpdateStatus.readyToInstall) {
-                    updateNotifier.applyUpdate();
-                  } else {
-                    updateNotifier.downloadUpdate();
-                  }
-                },
-                onDismiss: () => updateNotifier.dismissBanner(),
-              ),
-
-              // Main Responsive Body
-              Expanded(
-                child: isDesktop
-                    ? Row(
-                        children: [
-                          _buildDesktopSidebar(bleState.isConnected, connection.isConnected),
-                          const VerticalDivider(width: 1, color: AppColors.border),
-                          Expanded(
-                            child: IndexedStack(
-                              index: _selectedIndex,
-                              children: _screens,
-                            ),
-                          ),
-                        ],
-                      )
-                    : Column(
-                        children: [
-                          _buildMobileAppBar(connection.status, connection.pingMs, bleState.isConnected),
-                          Expanded(
-                            child: IndexedStack(
-                              index: _selectedIndex,
-                              children: _screens,
-                            ),
-                          ),
-                        ],
-                      ),
-              ),
-            ],
+    return Stack(children: [
+      Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(children: [
+          UpdateBanner(
+            updateState: update,
+            onOpenModal: updateNotifier.showModal,
+            onQuickAction: () => update.status == UpdateStatus.readyToInstall
+                ? updateNotifier.applyUpdate()
+                : updateNotifier.downloadUpdate(),
+            onDismiss: updateNotifier.dismissBanner,
           ),
-          bottomNavigationBar: isDesktop ? null : _buildMobileBottomNav(bleState.isConnected),
-        ),
-
-        // Update Modal Dialog Overlay
-        if (updateState.isModalVisible)
-          UpdateModal(
-            updateState: updateState,
-            onDownload: () => updateNotifier.downloadUpdate(),
-            onApply: () => updateNotifier.applyUpdate(),
-            onClose: () => updateNotifier.hideModal(),
+          Expanded(
+            child: desktopLayout
+                ? Row(children: [
+                    _desktopSidebar(connected),
+                    const VerticalDivider(width: 1, color: AppColors.border),
+                    Expanded(child: IndexedStack(index: _selectedIndex, children: _screens)),
+                  ])
+                : Column(children: [
+                    _mobileHeader(connection.status, connection.pingMs, ble.isConnected),
+                    Expanded(child: IndexedStack(index: _selectedIndex, children: _screens)),
+                  ]),
           ),
-      ],
-    );
-  }
-
-  Widget _buildDesktopSidebar(bool isBleConnected, bool isWifiConnected) {
-    return Container(
-      width: 200,
-      color: AppColors.surface,
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 10),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Branding Header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 26,
-                  height: 26,
-                  decoration: BoxDecoration(
-                    color: AppColors.accentMuted,
-                    borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: AppColors.accent),
-                  ),
-                  child: const Icon(
-                    Icons.tune,
-                    color: AppColors.accent,
-                    size: 16,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('STRIPX v3', style: AppTypography.titleMedium.copyWith(fontSize: 14)),
-                    Text(
-                      isBleConnected ? 'BLE Connected' : (isWifiConnected ? 'Sync Active' : 'Standby'),
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 10,
-                        color: (isBleConnected || isWifiConnected) ? AppColors.accent : AppColors.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 12),
-
-          // Primary Navigation Items
-          _buildSidebarNavItem(0, 'Dashboard', Icons.dashboard_outlined, Icons.dashboard),
-          _buildSidebarNavItem(
-            1,
-            'Connection',
-            isBleConnected ? Icons.bluetooth_connected : Icons.cable_outlined,
-            isBleConnected ? Icons.bluetooth_connected : Icons.cable,
-            badge: isBleConnected ? 'BLE' : (isWifiConnected ? 'Wi-Fi' : null),
-          ),
-          _buildSidebarNavItem(2, 'Settings', Icons.settings_outlined, Icons.settings),
-
-          const Spacer(),
-
-          // Desktop Tray Quick Tip
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.border),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline, size: 14, color: AppColors.accent),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'StripX keeps running in tray when closed',
-                    style: AppTypography.caption.copyWith(fontSize: 10),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
+        ]),
+        bottomNavigationBar: desktopLayout ? null : _mobileNavigation(),
       ),
-    );
+      if (update.isModalVisible)
+        UpdateModal(
+          updateState: update,
+          onDownload: updateNotifier.downloadUpdate,
+          onApply: updateNotifier.applyUpdate,
+          onClose: updateNotifier.hideModal,
+        ),
+    ]);
   }
 
-  Widget _buildSidebarNavItem(
-    int index,
-    String label,
-    IconData icon,
-    IconData activeIcon, {
-    String? badge,
-  }) {
-    final isSelected = _selectedIndex == index;
+  Widget _desktopSidebar(bool connected) => Container(
+    width: 244,
+    color: AppColors.background,
+    padding: const EdgeInsets.fromLTRB(14, 24, 14, 16),
+    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 4, 8, 30),
+        child: Row(children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
+            child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 21),
+          ),
+          const SizedBox(width: 11),
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('STRIPX', style: AppTypography.titleMedium.copyWith(fontSize: 17, letterSpacing: 1.3, fontWeight: FontWeight.w800)),
+            Text('LIGHT CONTROL', style: AppTypography.caption.copyWith(fontSize: 9, letterSpacing: 1.15, color: AppColors.textTertiary)),
+          ]),
+        ]),
+      ),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('WORKSPACE', style: AppTypography.caption.copyWith(fontSize: 10, fontWeight: FontWeight.w700, letterSpacing: 1.15, color: AppColors.textTertiary))),
+      const SizedBox(height: 10),
+      for (var i = 0; i < _navItems.length; i++) _desktopNavItem(i),
+      const Spacer(),
+      Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(12), border: Border.all(color: AppColors.border)),
+        child: Row(children: [
+          Container(width: 8, height: 8, decoration: BoxDecoration(color: connected ? AppColors.success : AppColors.textTertiary, shape: BoxShape.circle)),
+          const SizedBox(width: 9),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(connected ? 'Connected' : 'Ready when you are', style: AppTypography.caption.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(connected ? 'Sync is active' : 'No active device', style: AppTypography.caption.copyWith(fontSize: 10)),
+          ])),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('Desktop app  ·  ${PlatformHelper.isWindows ? 'Windows' : 'Linux / macOS'}', style: AppTypography.caption.copyWith(fontSize: 10, color: AppColors.textTertiary))),
+    ]),
+  );
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 4),
+  Widget _desktopNavItem(int index) {
+    final item = _navItems[index];
+    final selected = _selectedIndex == index;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
       child: Material(
         color: Colors.transparent,
+        borderRadius: BorderRadius.circular(10),
         child: InkWell(
           onTap: () => setState(() => _selectedIndex = index),
-          borderRadius: BorderRadius.circular(8),
+          borderRadius: BorderRadius.circular(10),
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: isSelected ? AppColors.surfaceHighlight : Colors.transparent,
-              borderRadius: BorderRadius.circular(8),
-              border: Border.all(
-                color: isSelected ? AppColors.borderHover : Colors.transparent,
+            duration: const Duration(milliseconds: 190),
+            curve: Curves.easeOutCubic,
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            decoration: BoxDecoration(color: selected ? AppColors.surfaceHighlight : Colors.transparent, borderRadius: BorderRadius.circular(10), border: Border.all(color: selected ? AppColors.border : Colors.transparent)),
+            child: Row(children: [
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 160),
+                child: Icon(selected ? item.activeIcon : item.icon, key: ValueKey(selected), size: 19, color: selected ? AppColors.accent : AppColors.textSecondary),
               ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  isSelected ? activeIcon : icon,
-                  size: 18,
-                  color: isSelected ? AppColors.accent : AppColors.textSecondary,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    style: AppTypography.caption.copyWith(
-                      fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                      color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-                if (badge != null)
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                    decoration: BoxDecoration(
-                      color: AppColors.accentMuted,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      badge,
-                      style: AppTypography.caption.copyWith(
-                        fontSize: 9,
-                        color: AppColors.accent,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
+              const SizedBox(width: 12),
+              Text(item.label, style: AppTypography.body.copyWith(color: selected ? AppColors.textPrimary : AppColors.textSecondary, fontWeight: selected ? FontWeight.w600 : FontWeight.w400)),
+              if (selected) ...[
+                const Spacer(),
+                Container(width: 5, height: 5, decoration: const BoxDecoration(color: AppColors.accent, shape: BoxShape.circle)),
               ],
-            ),
+            ]),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildMobileAppBar(dynamic status, int pingMs, bool isBleConnected) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(bottom: BorderSide(color: AppColors.border)),
-      ),
-      child: SafeArea(
-        bottom: false,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 24,
-                    height: 24,
-                    decoration: BoxDecoration(
-                      color: AppColors.accentMuted,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: AppColors.accent),
-                    ),
-                    child: const Icon(Icons.tune, color: AppColors.accent, size: 14),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'StripX v3',
-                    style: AppTypography.titleMedium,
-                  ),
-                ],
-              ),
-              Row(
-                children: [
-                  if (isBleConnected) ...[
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentMuted,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Row(
-                        children: [
-                          Icon(Icons.bluetooth_connected, size: 12, color: AppColors.accent),
-                          SizedBox(width: 3),
-                          Text('BLE', style: TextStyle(fontSize: 10, color: AppColors.accent, fontWeight: FontWeight.w700)),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                  ],
-                  StatusPill(status: status, pingMs: pingMs),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildMobileBottomNav(bool isBleConnected) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (idx) => setState(() => _selectedIndex = idx),
-        backgroundColor: AppColors.surface,
-        selectedItemColor: AppColors.accent,
-        unselectedItemColor: AppColors.textTertiary,
-        selectedLabelStyle: AppTypography.caption.copyWith(fontWeight: FontWeight.w600),
-        unselectedLabelStyle: AppTypography.caption,
-        type: BottomNavigationBarType.fixed,
-        elevation: 0,
-        items: [
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard_outlined),
-            activeIcon: Icon(Icons.dashboard),
-            label: 'Dashboard',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(isBleConnected ? Icons.bluetooth_connected : Icons.cable_outlined),
-            activeIcon: Icon(isBleConnected ? Icons.bluetooth_connected : Icons.cable),
-            label: 'Connection',
-          ),
-          const BottomNavigationBarItem(
-            icon: Icon(Icons.settings_outlined),
-            activeIcon: Icon(Icons.settings),
-            label: 'Settings',
-          ),
+  Widget _mobileHeader(ConnectionStatus status, int pingMs, bool bleConnected) => Container(
+    decoration: const BoxDecoration(color: AppColors.surface, border: Border(bottom: BorderSide(color: AppColors.border))),
+    child: SafeArea(bottom: false, child: Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+      child: Row(children: [
+        Container(width: 30, height: 30, decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(9)), child: const Icon(Icons.bolt_rounded, size: 19, color: Colors.white)),
+        const SizedBox(width: 10),
+        Text('STRIPX', style: AppTypography.titleMedium.copyWith(letterSpacing: 1, fontWeight: FontWeight.w800)),
+        const Spacer(),
+        if (bleConnected) ...[
+          const Icon(Icons.bluetooth_connected, size: 14, color: AppColors.accent),
+          const SizedBox(width: 5),
         ],
-      ),
-    );
-  }
+        StatusPill(status: status, pingMs: pingMs),
+      ]),
+    )),
+  );
+
+  Widget _mobileNavigation() => Container(
+    decoration: const BoxDecoration(color: AppColors.surface, border: Border(top: BorderSide(color: AppColors.border))),
+    child: SafeArea(top: false, child: NavigationBar(
+      height: 66,
+      selectedIndex: _selectedIndex,
+      onDestinationSelected: (index) => setState(() => _selectedIndex = index),
+      backgroundColor: AppColors.surface,
+      indicatorColor: AppColors.accentMuted,
+      labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      destinations: [
+        for (final item in _navItems)
+          NavigationDestination(icon: Icon(item.icon), selectedIcon: Icon(item.activeIcon), label: item.label),
+      ],
+    )),
+  );
+}
+
+class _NavItem {
+  const _NavItem(this.label, this.icon, this.activeIcon);
+  final String label;
+  final IconData icon;
+  final IconData activeIcon;
 }

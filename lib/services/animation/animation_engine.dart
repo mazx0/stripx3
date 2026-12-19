@@ -17,7 +17,7 @@ class AnimationEngine {
   double _phase = 0.0;
   StripState _state = const StripState();
 
-  final ValueNotifier<Color> liveColor = ValueNotifier<Color>(const Color(0xFF00E5FF));
+  final ValueNotifier<Color> liveColor = ValueNotifier<Color>(const Color(0xFF4F8CFF));
   final ValueNotifier<double> liveBrightness = ValueNotifier<double>(1.0);
 
   OnAnimationFrame? onFrame;

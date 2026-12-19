@@ -74,31 +74,25 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final updateNotifier = ref.read(updateProvider.notifier);
     final updateState = ref.watch(updateProvider);
     final isDesktop = PlatformHelper.isDesktop;
-    final horizontalPadding = isDesktop ? 20.0 : 12.0;
+    final horizontalPadding = isDesktop ? 36.0 : 16.0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: 14),
+        padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: isDesktop ? 26 : 16),
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 820),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Header (Desktop only)
-                if (isDesktop) ...[
-                  Text('System Preferences', style: AppTypography.titleLarge),
-                  const SizedBox(height: 2),
-                  Text(
-                    'Network configuration, background services, and self-hosted auto-update',
-                    style: AppTypography.caption,
-                  ),
-                  const SizedBox(height: 16),
-                ],
+                Text('Settings', style: AppTypography.titleLarge.copyWith(fontSize: isDesktop ? 28 : 23)),
+                const SizedBox(height: 4),
+                Text('Preferences, audio input, and app updates', style: AppTypography.caption),
+                const SizedBox(height: 16),
 
                 // Background & System Tray (Desktop Only)
-                if (PlatformHelper.isDesktop) ...[
+                if (PlatformHelper.isWindows) ...[
                   MinimalistCard(
                     title: 'WINDOWS BACKGROUND RUNNER',
                     child: Column(
@@ -146,7 +140,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       _buildSettingSwitch(
                         title: 'Quiet Startup Update Check',
-                        subtitle: 'Silently queries version manifest on launch and displays Discord banner if new version is found',
+                        subtitle: 'Checks the release manifest on launch and shows an in-app notice when an update is available',
                         value: settings.autoUpdateCheck,
                         onChanged: (val) => settingsNotifier.setAutoUpdateCheck(val),
                       ),
@@ -300,18 +294,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 ),
                 const SizedBox(height: 16),
 
-                // Architecture and Performance Specs
                 MinimalistCard(
-                  title: 'SYSTEM SPECIFICATIONS',
+                  title: 'ABOUT STRIPX',
                   child: Column(
                     children: [
-                      _buildSpecRow('StripX Architecture', 'Dart 3 AOT / Asynchronous I/O'),
-                      _buildSpecRow('Target Platforms', 'Windows Desktop (x64) & Android (APK)'),
-                      _buildSpecRow('Bluetooth Support', 'Universal BLE (ELK-BLEDOM, Triones, Zengge, Govee)'),
-                      _buildSpecRow('Idle RAM Footprint', '< 45 MB on PC / < 30 MB on Mobile'),
-                      _buildSpecRow('Network Protocol', 'Native WebSocket + UDP Broadcast (sub-5ms)'),
-                      _buildSpecRow('Frame Rate Target', '60.0 FPS locked'),
-                      _buildSpecRow('Build Version', 'v${AppConstants.appVersion} (Production)'),
+                      _buildSpecRow('App version', 'v${AppConstants.appVersion}'),
+                      _buildSpecRow('Local sync', 'WebSocket :${AppConstants.defaultWsPort}'),
+                      _buildSpecRow('Host discovery', 'UDP :${AppConstants.defaultUdpPort}'),
+                      _buildSpecRow('Preferences', 'Stored on this device'),
                     ],
                   ),
                 ),
