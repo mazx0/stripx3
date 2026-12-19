@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/platform_helper.dart';
 
@@ -40,9 +41,10 @@ class SystemTrayService with TrayListener, WindowListener {
           AppConstants.desktopMinHeight,
         ),
         center: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.background,
         skipTaskbar: false,
-        titleBarStyle: TitleBarStyle.normal,
+        titleBarStyle: TitleBarStyle.hidden,
+        windowButtonVisibility: false,
         title: AppConstants.appName,
       );
 
@@ -91,11 +93,11 @@ class SystemTrayService with TrayListener, WindowListener {
           ? 'assets/icons/tray_icon.ico'
           : 'assets/icons/app_icon.png';
       await trayManager.setIcon(iconPath);
-      await trayManager.setToolTip('StripX v3');
+      await trayManager.setToolTip('StripX');
 
       final menu = Menu(
         items: [
-          MenuItem(key: 'show_window', label: 'Show StripX v3'),
+          MenuItem(key: 'show_window', label: 'Show StripX'),
           MenuItem(key: 'toggle_power', label: 'Toggle Power'),
           MenuItem.separator(),
           MenuItem(key: 'exit_app', label: 'Exit StripX'),

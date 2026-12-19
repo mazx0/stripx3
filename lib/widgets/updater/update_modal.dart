@@ -78,7 +78,7 @@ class UpdateModal extends StatelessWidget {
                           'Update Available',
                           style: AppTypography.titleMedium,
                         ),
-                        Text('StripX v$version', style: AppTypography.caption),
+                        Text('StripX $version', style: AppTypography.caption),
                       ],
                     ),
                   ],
@@ -103,7 +103,7 @@ class UpdateModal extends StatelessWidget {
             Row(
               children: [
                 _buildVersionPill(
-                  'Current: v${AppConstants.appVersion}',
+                  'Current: ${AppConstants.appVersionTag}',
                   AppColors.textTertiary,
                 ),
                 const SizedBox(width: 8),
@@ -113,7 +113,7 @@ class UpdateModal extends StatelessWidget {
                   color: AppColors.textTertiary,
                 ),
                 const SizedBox(width: 8),
-                _buildVersionPill('Latest: v$version', AppColors.accent),
+                _buildVersionPill('Latest: $version', AppColors.accent),
               ],
             ),
             const SizedBox(height: 14),

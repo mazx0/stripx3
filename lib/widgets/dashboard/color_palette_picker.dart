@@ -97,8 +97,8 @@ class _ColorPalettePickerState extends State<ColorPalettePicker> {
                   : null,
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                width: 32,
-                height: 32,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
                   color: color,
                   shape: BoxShape.circle,

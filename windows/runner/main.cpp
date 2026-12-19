@@ -26,8 +26,8 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   FlutterWindow window(project);
   Win32Window::Point origin(80, 80);
-  Win32Window::Size size(980, 680);
-  if (!window.Create(L"StripX v3", origin, size)) {
+  Win32Window::Size size(1280, 760);
+  if (!window.Create(L"StripX", origin, size)) {
     return EXIT_FAILURE;
   }
   // Allow window_manager in Flutter to handle close (e.g., minimize to tray)

@@ -40,7 +40,7 @@ class PowerBanner extends StatelessWidget {
         ),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(22),
+        padding: const EdgeInsets.all(26),
         child: Row(
           children: [
             IconButton.filled(
@@ -50,12 +50,13 @@ class PowerBanner extends StatelessWidget {
                     ? AppColors.accent
                     : AppColors.surfaceElevated,
                 foregroundColor: Colors.white,
-                minimumSize: const Size.square(52),
+                minimumSize: const Size.square(60),
               ),
+              iconSize: 28,
               onPressed: onTogglePower,
               icon: const Icon(Icons.power_settings_new),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 20),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -63,13 +64,17 @@ class PowerBanner extends StatelessWidget {
                   Text(
                     state.power ? 'Strip on' : 'Strip off',
                     style: const TextStyle(
-                      fontSize: 21,
+                      fontSize: 25,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
+                  const SizedBox(height: 3),
                   Text(
                     '${state.mode.label} · ${(state.brightness * 100).round()}%',
-                    style: const TextStyle(color: AppColors.textSecondary),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                 ],
               ),

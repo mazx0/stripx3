@@ -56,31 +56,31 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final updateNotifier = ref.read(updateProvider.notifier);
     final updateState = ref.watch(updateProvider);
     final isDesktop = PlatformHelper.isDesktop;
-    final horizontalPadding = isDesktop ? 36.0 : 16.0;
+    final horizontalPadding = isDesktop ? 32.0 : 16.0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding,
-          vertical: isDesktop ? 26 : 16,
+          vertical: isDesktop ? 28 : 16,
         ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 820),
+            constraints: const BoxConstraints(maxWidth: 1120),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
                   'Settings',
                   style: AppTypography.titleLarge.copyWith(
-                    fontSize: isDesktop ? 28 : 23,
+                    fontSize: isDesktop ? 32 : 25,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 5),
                 Text(
                   'Preferences, audio input, and app updates',
-                  style: AppTypography.caption,
+                  style: AppTypography.bodyMuted,
                 ),
                 const SizedBox(height: 16),
 
@@ -311,7 +311,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     children: [
                       _buildSpecRow(
                         'App version',
-                        'v${AppConstants.appVersion}',
+                        AppConstants.appVersionTag,
+                      ),
+                      _buildSpecRow(
+                        'Update source',
+                        'github.com/mazx0/stripx3/releases',
                       ),
                       _buildSpecRow(
                         'Local sync',

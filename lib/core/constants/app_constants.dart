@@ -2,9 +2,10 @@
 class AppConstants {
   AppConstants._();
 
-  static const String appName = 'StripX v3';
-  static const String appVersion = '3.0.0';
-  static const int appBuildNumber = 1;
+  static const String appName = 'StripX';
+  static const String appVersion = '0.2';
+  static const String appVersionTag = '0.2v';
+  static const int appBuildNumber = 2;
 
   // Network Ports
   static const int defaultWsPort = 8765;
@@ -12,8 +13,8 @@ class AppConstants {
 
   // Desktop Window Dimensions
   static const double desktopDefaultWidth = 1280;
-  static const double desktopDefaultHeight = 720;
-  static const double desktopMinWidth = 1000;
+  static const double desktopDefaultHeight = 760;
+  static const double desktopMinWidth = 1040;
   static const double desktopMinHeight = 680;
 
   // Performance & Network Timers

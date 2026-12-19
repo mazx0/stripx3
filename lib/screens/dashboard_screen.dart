@@ -31,18 +31,18 @@ class DashboardScreen extends ConsumerWidget {
     final bleState = ref.watch(bleProvider);
 
     final isDesktop = PlatformHelper.isDesktop;
-    final horizontalPadding = isDesktop ? 36.0 : 16.0;
+    final horizontalPadding = isDesktop ? 32.0 : 16.0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding,
-          vertical: isDesktop ? 26 : 16,
+          vertical: isDesktop ? 28 : 16,
         ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1120),
+            constraints: const BoxConstraints(maxWidth: 1380),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -56,15 +56,15 @@ class DashboardScreen extends ConsumerWidget {
                           Text(
                             effects ? 'Effects' : 'Control',
                             style: AppTypography.titleLarge.copyWith(
-                              fontSize: isDesktop ? 28 : 23,
+                              fontSize: isDesktop ? 32 : 25,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 5),
                           Text(
                             effects
                                 ? 'Animation and audio response'
                                 : 'Lighting and color',
-                            style: AppTypography.caption,
+                            style: AppTypography.bodyMuted,
                           ),
                         ],
                       ),

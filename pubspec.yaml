@@ -1,7 +1,7 @@
 name: stripx3v
 description: "StripX v3 - Ultra-lightweight cross-platform LED strip controller & host sync"
 publish_to: 'none'
-version: 3.0.0+1
+version: 0.2.0+2
 
 environment:
   sdk: ^3.12.2

@@ -69,54 +69,143 @@ class UpdateService {
     _manifest = null;
     try {
       const repo = 'mazx0/stripx3';
-      final response = await http
-          .get(
-            Uri.https('api.github.com', '/repos/$repo/releases/latest'),
-            headers: {'User-Agent': 'StripX'},
-          )
-          .timeout(const Duration(seconds: 12));
-      if (response.statusCode != 200)
-        throw HttpException('GitHub HTTP ${response.statusCode}');
-      final release =
-          jsonDecode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
-      final tag = release['tag_name'] as String;
-      if (!RegExp(r'^v?[0-9]+[.][0-9]+[.][0-9]+$').hasMatch(tag)) {
-        throw const FormatException('Invalid release tag');
-      }
-      UpdatePlatformInfo? asset(String name) {
-        final url = 'https://github.com/$repo/releases/download/$tag/$name';
-        for (final item in release['assets'] as List) {
-          if (item['browser_download_url'] != url) continue;
-          final digest = item['digest'] as String? ?? '';
-          if (!RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(digest)) return null;
-          return UpdatePlatformInfo(
-            url: url,
-            sizeBytes: item['size'] as int,
-            sha256: digest.substring(7),
-            type: p.extension(name).substring(1),
-          );
-        }
-        return null;
-      }
+      final headers = {
+        'User-Agent': 'StripX',
+        'Accept': 'application/vnd.github+json',
+      };
 
-      _manifest = UpdateManifest(
-        version: tag.replaceFirst('v', ''),
-        versionCode: 0,
-        releaseDate: release['published_at'] as String,
-        mandatory: false,
-        releaseNotes: release['body'] as String? ?? '',
-        windows: asset('stripx3v-windows.zip'),
-        android: asset('app-release.apk'),
-      );
-
-      // Determine current version
+      // Resolve current version first so we can report it cleanly.
       String currentVersion = AppConstants.appVersion;
+      String currentDisplay = AppConstants.appVersionTag;
       try {
         final info = await PackageInfo.fromPlatform();
         if (info.version.isNotEmpty) {
           currentVersion = info.version;
+          currentDisplay =
+              UpdateManifest.normalizeVersion(info.version) ==
+                      UpdateManifest.normalizeVersion(AppConstants.appVersion)
+                  ? AppConstants.appVersionTag
+                  : info.version;
         }
       } catch (_) {}
+
+      Map<String, dynamic>? release;
+      final latestRes = await http
+          .get(
+            Uri.https('api.github.com', '/repos/$repo/releases/latest'),
+            headers: headers,
+          )
+          .timeout(const Duration(seconds: 12));
+
+      if (latestRes.statusCode == 200) {
+        release =
+            jsonDecode(utf8.decode(latestRes.bodyBytes))
+                as Map<String, dynamic>;
+      } else if (latestRes.statusCode == 404) {
+        // Fallback: no stable "latest" release yet, check recent non-draft releases.
+        final listRes = await http
+            .get(
+              Uri.https('api.github.com', '/repos/$repo/releases', {
+                'per_page': '10',
+              }),
+              headers: headers,
+            )
+            .timeout(const Duration(seconds: 12));
+        if (listRes.statusCode != 200) {
+          throw HttpException('GitHub HTTP ${listRes.statusCode}');
+        }
+        final items = jsonDecode(utf8.decode(listRes.bodyBytes)) as List;
+        for (final entry in items) {
+          if (entry is! Map<String, dynamic>) continue;
+          if (entry['draft'] == true) continue;
+          final candidateTag = (entry['tag_name'] as String? ?? '').trim();
+          if (UpdateManifest.versionTagPattern.hasMatch(candidateTag)) {
+            release = entry;
+            break;
+          }
+        }
+      } else {
+        throw HttpException('GitHub HTTP ${latestRes.statusCode}');
+      }
+
+      if (release == null) {
+        _setStatus(
+          UpdateStatus.upToDate,
+          'StripX is up to date ($currentDisplay)',
+        );
+        return null;
+      }
+
+      final tag = (release['tag_name'] as String? ?? '').trim();
+      if (!UpdateManifest.versionTagPattern.hasMatch(tag)) {
+        _setStatus(
+          UpdateStatus.upToDate,
+          'StripX is up to date ($currentDisplay)',
+        );
+        return null;
+      }
+
+      UpdatePlatformInfo? findAsset({
+        required List<String> preferredNames,
+        required String fallbackExt,
+      }) {
+        final rawAssets = (release!['assets'] as List? ?? const []);
+        Map<String, dynamic>? chosen;
+        for (final preferred in preferredNames) {
+          for (final item in rawAssets) {
+            if (item is Map<String, dynamic> &&
+                (item['name'] as String?)?.toLowerCase() ==
+                    preferred.toLowerCase()) {
+              chosen = item;
+              break;
+            }
+          }
+          if (chosen != null) break;
+        }
+        chosen ??= rawAssets.whereType<Map<String, dynamic>>().firstWhere(
+          (item) {
+            final name = (item['name'] as String? ?? '').toLowerCase();
+            return name.endsWith(fallbackExt);
+          },
+          orElse: () => const <String, dynamic>{},
+        );
+        if (chosen.isEmpty) return null;
+
+        final name = chosen['name'] as String? ?? '';
+        final url =
+            chosen['browser_download_url'] as String? ??
+            'https://github.com/$repo/releases/download/$tag/$name';
+        final expectedPrefix = 'https://github.com/$repo/releases/download/';
+        if (!url.startsWith(expectedPrefix)) return null;
+
+        final digest = chosen['digest'] as String? ?? '';
+        final hasValidDigest = RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(digest);
+        if (!hasValidDigest) return null;
+
+        final ext = p.extension(name);
+        return UpdatePlatformInfo(
+          url: url,
+          sizeBytes: (chosen['size'] as num?)?.toInt(),
+          sha256: digest.substring(7),
+          type: ext.isNotEmpty ? ext.substring(1) : null,
+        );
+      }
+
+      _manifest = UpdateManifest(
+        version: tag,
+        versionCode: 0,
+        releaseDate: release['published_at'] as String? ?? '',
+        mandatory: false,
+        releaseNotes: release['body'] as String? ?? '',
+        windows: findAsset(
+          preferredNames: const ['stripx3v-windows.zip', 'stripx3-windows.zip'],
+          fallbackExt: '.zip',
+        ),
+        android: findAsset(
+          preferredNames: const ['app-release.apk', 'stripx3.apk'],
+          fallbackExt: '.apk',
+        ),
+      );
 
       if (_manifest!.isNewerThan(currentVersion)) {
         if (!(PlatformHelper.isWindows
@@ -130,7 +219,7 @@ class UpdateService {
       } else {
         _setStatus(
           UpdateStatus.upToDate,
-          'StripX is up to date ($currentVersion)',
+          'StripX is up to date ($currentDisplay)',
         );
         return null;
       }

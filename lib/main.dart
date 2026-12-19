@@ -159,7 +159,7 @@ class _StripXAppState extends ConsumerState<StripXApp> {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'StripX v3',
+      title: 'StripX',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       builder: (context, child) => child ?? const SizedBox.shrink(),

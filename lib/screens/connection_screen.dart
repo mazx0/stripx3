@@ -66,18 +66,18 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
     final bleNotifier = ref.read(bleProvider.notifier);
     final settings = ref.watch(settingsProvider);
     final isDesktop = PlatformHelper.isDesktop;
-    final horizontalPadding = isDesktop ? 36.0 : 16.0;
+    final horizontalPadding = isDesktop ? 32.0 : 16.0;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
       body: SingleChildScrollView(
         padding: EdgeInsets.symmetric(
           horizontal: horizontalPadding,
-          vertical: isDesktop ? 26 : 16,
+          vertical: isDesktop ? 28 : 16,
         ),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1000),
+            constraints: const BoxConstraints(maxWidth: 1380),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
@@ -91,13 +91,13 @@ class _ConnectionScreenState extends ConsumerState<ConnectionScreen> {
                           Text(
                             'Devices & sync',
                             style: AppTypography.titleLarge.copyWith(
-                              fontSize: isDesktop ? 28 : 23,
+                              fontSize: isDesktop ? 32 : 25,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 5),
                           Text(
                             'Bluetooth control and local Wi-Fi sync',
-                            style: AppTypography.caption,
+                            style: AppTypography.bodyMuted,
                           ),
                         ],
                       ),

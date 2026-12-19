@@ -113,14 +113,14 @@ class _ScenesScreenState extends ConsumerState<ScenesScreen> {
           ];
           return SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
-              compact ? 16 : 36,
+              compact ? 16 : 32,
               28,
-              compact ? 16 : 36,
+              compact ? 16 : 32,
               36,
             ),
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1080),
+                constraints: const BoxConstraints(maxWidth: 1380),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -134,7 +134,7 @@ class _ScenesScreenState extends ConsumerState<ScenesScreen> {
                               Text(
                                 'Scenes',
                                 style: AppTypography.titleLarge.copyWith(
-                                  fontSize: 28,
+                                  fontSize: compact ? 25 : 32,
                                 ),
                               ),
                               const SizedBox(height: 6),

@@ -73,22 +73,32 @@ class UpdateManifest {
     };
   }
 
-  /// Compares this version against a target semantic version string (e.g. '3.0.0').
+  /// Matches version tags such as `0.2v`, `v0.2`, `0.2`, `v0.2.0`, `0.2.1v`.
+  static final RegExp versionTagPattern = RegExp(
+    r'^[vV]?(\d+\.\d+(?:\.\d+)?)[vV]?$',
+  );
+
+  /// Extracts the dotted numeric version (e.g. `0.2v` -> `0.2`, `v0.2.0+2` -> `0.2.0`).
+  static String normalizeVersion(String raw) {
+    final trimmed = raw.trim().split('+').first;
+    final match = versionTagPattern.firstMatch(trimmed);
+    if (match != null) return match.group(1)!;
+    return trimmed.replaceFirst(RegExp(r'^[vV]'), '').replaceFirst(
+      RegExp(r'[vV]$'),
+      '',
+    );
+  }
+
+  /// Compares this version against a target version tag (e.g. '0.2', '0.2v', 'v0.2.0').
   /// Returns true if this manifest version is strictly newer.
   bool isNewerThan(String currentVersion) {
     try {
-      final currentParts = currentVersion
-          .split('+')
-          .first
-          .split('.')
-          .map((e) => int.tryParse(e) ?? 0)
-          .toList();
-      final manifestParts = version
-          .split('+')
-          .first
-          .split('.')
-          .map((e) => int.tryParse(e) ?? 0)
-          .toList();
+      final currentParts = normalizeVersion(
+        currentVersion,
+      ).split('.').map((e) => int.tryParse(e) ?? 0).toList();
+      final manifestParts = normalizeVersion(
+        version,
+      ).split('.').map((e) => int.tryParse(e) ?? 0).toList();
 
       for (int i = 0; i < 3; i++) {
         final cur = i < currentParts.length ? currentParts[i] : 0;

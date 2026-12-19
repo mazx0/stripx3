@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants/app_colors.dart';
+import '../core/constants/app_constants.dart';
 import '../core/constants/app_typography.dart';
 import '../core/utils/platform_helper.dart';
 import '../models/connection_state.dart';
 import '../providers/ble_provider.dart';
 import '../providers/connection_provider.dart';
+import '../providers/settings_provider.dart';
 import '../providers/update_provider.dart';
+import '../services/tray/system_tray_service.dart';
 import '../services/updater/update_service.dart';
 import '../widgets/common/status_pill.dart';
+import '../widgets/common/stripx_logo.dart';
+import '../widgets/desktop/desktop_title_bar.dart';
 import '../widgets/updater/update_banner.dart';
 import '../widgets/updater/update_modal.dart';
 import 'connection_screen.dart';
@@ -51,6 +56,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final ble = ref.watch(bleProvider);
     final update = ref.watch(updateProvider);
     final updateNotifier = ref.read(updateProvider.notifier);
+    final settings = ref.watch(settingsProvider);
     final connected = connection.isConnected || ble.isConnected;
 
     return Stack(
@@ -59,6 +65,11 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           backgroundColor: AppColors.background,
           body: Column(
             children: [
+              if (PlatformHelper.isDesktop)
+                DesktopTitleBar(
+                  showTrayButton: !settings.minimizeToTray,
+                  onMinimizeToTray: () => SystemTrayService().minimizeToTray(),
+                ),
               UpdateBanner(
                 updateState: update,
                 onOpenModal: updateNotifier.showModal,
@@ -72,17 +83,26 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                 child: desktopLayout
                     ? Row(
                         children: [
-                          _desktopSidebar(connected),
-                          const VerticalDivider(
-                            width: 1,
-                            color: AppColors.border,
-                          ),
+                          _desktopSidebar(connected, update, updateNotifier),
                           Expanded(
-                            child: AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 150),
-                              child: KeyedSubtree(
-                                key: ValueKey(_selectedIndex),
-                                child: _screens[_selectedIndex],
+                            child: Container(
+                              decoration: const BoxDecoration(
+                                color: Color(0xFF0E1219),
+                                borderRadius: BorderRadius.only(
+                                  topLeft: Radius.circular(14),
+                                ),
+                                border: Border(
+                                  top: BorderSide(color: AppColors.border),
+                                  left: BorderSide(color: AppColors.border),
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 150),
+                                child: KeyedSubtree(
+                                  key: ValueKey(_selectedIndex),
+                                  child: _screens[_selectedIndex],
+                                ),
                               ),
                             ),
                           ),
@@ -122,48 +142,53 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     );
   }
 
-  Widget _desktopSidebar(bool connected) => Container(
-    width: 208,
+  Widget _desktopSidebar(
+    bool connected,
+    UpdateState update,
+    UpdateNotifier updateNotifier,
+  ) => Container(
+    width: 252,
     color: AppColors.background,
-    padding: const EdgeInsets.fromLTRB(14, 24, 14, 16),
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(12, 4, 8, 30),
+          padding: const EdgeInsets.fromLTRB(10, 2, 8, 28),
           child: Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.accent,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: const Icon(
-                  Icons.bolt_rounded,
-                  color: Colors.white,
-                  size: 21,
-                ),
-              ),
-              const SizedBox(width: 11),
+              const StripXLogo(size: 36),
+              const SizedBox(width: 13),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     'STRIPX',
-                    style: AppTypography.titleMedium.copyWith(
-                      fontSize: 17,
-                      letterSpacing: 1.3,
-                      fontWeight: FontWeight.w800,
+                    style: AppTypography.titleLarge.copyWith(
+                      fontSize: 23,
+                      height: 1.05,
+                      letterSpacing: 1.4,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                  Text(
-                    'LIGHT CONTROL',
-                    style: AppTypography.caption.copyWith(
-                      fontSize: 9,
-                      letterSpacing: 1.15,
-                      color: AppColors.textTertiary,
+                  const SizedBox(height: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(5),
+                    ),
+                    child: const Text(
+                      'LIGHT CONTROL',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.9,
+                        color: Colors.white,
+                      ),
                     ),
                   ),
                 ],
@@ -171,23 +196,10 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'WORKSPACE',
-            style: AppTypography.caption.copyWith(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 1.15,
-              color: AppColors.textTertiary,
-            ),
-          ),
-        ),
-        const SizedBox(height: 10),
         for (var i = 0; i < _navItems.length; i++) _desktopNavItem(i),
         const Spacer(),
         Container(
-          padding: const EdgeInsets.all(13),
+          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(12),
@@ -196,29 +208,30 @@ class _MainScreenState extends ConsumerState<MainScreen> {
           child: Row(
             children: [
               Container(
-                width: 8,
-                height: 8,
+                width: 9,
+                height: 9,
                 decoration: BoxDecoration(
                   color: connected ? AppColors.success : AppColors.textTertiary,
                   shape: BoxShape.circle,
                 ),
               ),
-              const SizedBox(width: 9),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       connected ? 'Connected' : 'Ready when you are',
-                      style: AppTypography.caption.copyWith(
+                      style: AppTypography.bodyMuted.copyWith(
                         color: AppColors.textPrimary,
                         fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       connected ? 'Sync is active' : 'No active device',
-                      style: AppTypography.caption.copyWith(fontSize: 10),
+                      style: AppTypography.caption.copyWith(fontSize: 12),
                     ),
                   ],
                 ),
@@ -226,14 +239,56 @@ class _MainScreenState extends ConsumerState<MainScreen> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            'Desktop app  ·  ${PlatformHelper.isWindows ? 'Windows' : 'Linux / macOS'}',
-            style: AppTypography.caption.copyWith(
-              fontSize: 10,
-              color: AppColors.textTertiary,
+        const SizedBox(height: 10),
+        Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            onTap: () {
+              if (update.hasUpdate) {
+                updateNotifier.showModal();
+              } else {
+                updateNotifier.checkForUpdates(quiet: false);
+                setState(() => _selectedIndex = 4);
+              }
+            },
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(
+                  color: update.hasUpdate ? AppColors.accent : AppColors.border,
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    AppConstants.appVersionTag,
+                    style: AppTypography.body.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
+                  ),
+                  Text(
+                    update.status == UpdateStatus.checking
+                        ? 'Checking…'
+                        : update.hasUpdate
+                        ? 'Update ready'
+                        : 'Updates',
+                    style: AppTypography.bodyMuted.copyWith(
+                      fontSize: 13.5,
+                      color: update.hasUpdate
+                          ? AppColors.accent
+                          : AppColors.textSecondary,
+                      fontWeight: update.hasUpdate
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -245,23 +300,23 @@ class _MainScreenState extends ConsumerState<MainScreen> {
     final item = _navItems[index];
     final selected = _selectedIndex == index;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 4),
+      padding: const EdgeInsets.only(bottom: 6),
       child: Material(
         color: Colors.transparent,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(11),
         child: InkWell(
           onTap: () => setState(() => _selectedIndex = index),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(11),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 190),
             curve: Curves.easeOutCubic,
-            height: 44,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
+            height: 50,
+            padding: const EdgeInsets.symmetric(horizontal: 14),
             decoration: BoxDecoration(
               color: selected ? AppColors.surfaceHighlight : Colors.transparent,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(11),
               border: Border.all(
-                color: selected ? AppColors.border : Colors.transparent,
+                color: selected ? AppColors.borderHover : Colors.transparent,
               ),
             ),
             child: Row(
@@ -271,27 +326,28 @@ class _MainScreenState extends ConsumerState<MainScreen> {
                   child: Icon(
                     selected ? item.activeIcon : item.icon,
                     key: ValueKey(selected),
-                    size: 19,
+                    size: 22,
                     color: selected
                         ? AppColors.accent
                         : AppColors.textSecondary,
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 14),
                 Text(
                   item.label,
                   style: AppTypography.body.copyWith(
+                    fontSize: 15.5,
                     color: selected
                         ? AppColors.textPrimary
                         : AppColors.textSecondary,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                   ),
                 ),
                 if (selected) ...[
                   const Spacer(),
                   Container(
-                    width: 5,
-                    height: 5,
+                    width: 6,
+                    height: 6,
                     decoration: const BoxDecoration(
                       color: AppColors.accent,
                       shape: BoxShape.circle,
@@ -321,19 +377,7 @@ class _MainScreenState extends ConsumerState<MainScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         child: Row(
           children: [
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              child: const Icon(
-                Icons.bolt_rounded,
-                size: 19,
-                color: Colors.white,
-              ),
-            ),
+            const StripXLogo(size: 26),
             const SizedBox(width: 10),
             Text(
               'STRIPX',

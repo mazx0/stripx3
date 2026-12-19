@@ -38,10 +38,12 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.accent,
-          foregroundColor: Colors.black,
+          foregroundColor: Colors.white,
           textStyle: AppTypography.button,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
@@ -63,13 +65,13 @@ class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
       sliderTheme: const SliderThemeData(
-        trackHeight: 4,
+        trackHeight: 6,
         activeTrackColor: AppColors.accent,
         inactiveTrackColor: AppColors.surfaceHighlight,
         thumbColor: AppColors.accent,
-        thumbShape: RoundSliderThumbShape(enabledThumbRadius: 7, elevation: 2),
+        thumbShape: RoundSliderThumbShape(enabledThumbRadius: 9, elevation: 2),
         overlayColor: AppColors.accentMuted,
-        overlayShape: RoundSliderOverlayShape(overlayRadius: 14),
+        overlayShape: RoundSliderOverlayShape(overlayRadius: 16),
       ),
       switchTheme: SwitchThemeData(
         thumbColor: WidgetStateProperty.resolveWith((states) {
@@ -95,8 +97,8 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.surfaceElevated,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 12,
+          horizontal: 16,
+          vertical: 14,
         ),
         hintStyle: AppTypography.caption,
         border: OutlineInputBorder(

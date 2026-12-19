@@ -17,7 +17,7 @@ class MinimalistCard extends StatelessWidget {
     required this.child,
     this.title,
     this.trailing,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(20),
     this.isElevated = false,
   });
 
@@ -31,7 +31,7 @@ class MinimalistCard extends StatelessWidget {
       elevation: 0,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: borderColor, width: 1),
       ),
       child: Column(
@@ -40,7 +40,7 @@ class MinimalistCard extends StatelessWidget {
         children: [
           if (title != null || trailing != null) ...[
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+              padding: const EdgeInsets.fromLTRB(20, 15, 20, 13),
               child: LayoutBuilder(
                 builder: (context, constraints) {
                   final isCompact = constraints.maxWidth < 440;

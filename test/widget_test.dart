@@ -65,6 +65,24 @@ void main() {
       expect(manifestNewer.isNewerThan('3.0.0'), isTrue);
       expect(manifestNewer.isNewerThan('3.1.0'), isFalse);
       expect(manifestNewer.isNewerThan('3.2.0'), isFalse);
+
+      final manifestSuffix = UpdateManifest.fromJson({
+        'version': '0.3v',
+        'versionCode': 3,
+        'releaseDate': '2026-12-20',
+        'mandatory': false,
+        'releaseNotes': 'Suffix tag test',
+      });
+      expect(manifestSuffix.isNewerThan('0.2'), isTrue);
+      expect(manifestSuffix.isNewerThan('0.2v'), isTrue);
+      expect(manifestSuffix.isNewerThan('0.2.0'), isTrue);
+      expect(manifestSuffix.isNewerThan('0.3.0'), isFalse);
+      expect(manifestSuffix.isNewerThan('v0.3'), isFalse);
+      expect(UpdateManifest.normalizeVersion('0.2v'), equals('0.2'));
+      expect(UpdateManifest.normalizeVersion('v0.2.0+2'), equals('0.2.0'));
+      expect(UpdateManifest.versionTagPattern.hasMatch('0.2v'), isTrue);
+      expect(UpdateManifest.versionTagPattern.hasMatch('v0.2'), isTrue);
+      expect(UpdateManifest.versionTagPattern.hasMatch('pre'), isFalse);
     });
 
     test('Throttled parameter change protocol message', () {

@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_typography.dart';
+import '../../core/constants/app_constants.dart';
 import '../../core/utils/platform_helper.dart';
 
-/// Minimalist compact custom window title bar for Windows Desktop.
-class DesktopTitleBar extends StatelessWidget {
+/// Solid opaque custom window title bar for desktop, matching the app background.
+class DesktopTitleBar extends StatefulWidget {
   final bool showTrayButton;
   final VoidCallback? onMinimizeToTray;
   final VoidCallback? onClose;
@@ -19,97 +19,175 @@ class DesktopTitleBar extends StatelessWidget {
   });
 
   @override
+  State<DesktopTitleBar> createState() => _DesktopTitleBarState();
+}
+
+class _DesktopTitleBarState extends State<DesktopTitleBar> with WindowListener {
+  bool _isMaximized = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (PlatformHelper.isDesktop) {
+      windowManager.addListener(this);
+      _syncMaximized();
+    }
+  }
+
+  @override
+  void dispose() {
+    if (PlatformHelper.isDesktop) {
+      windowManager.removeListener(this);
+    }
+    super.dispose();
+  }
+
+  Future<void> _syncMaximized() async {
+    try {
+      final isMax = await windowManager.isMaximized();
+      if (mounted && isMax != _isMaximized) {
+        setState(() => _isMaximized = isMax);
+      }
+    } catch (_) {}
+  }
+
+  @override
+  void onWindowMaximize() {
+    if (mounted) setState(() => _isMaximized = true);
+  }
+
+  @override
+  void onWindowUnmaximize() {
+    if (mounted) setState(() => _isMaximized = false);
+  }
+
+  Future<void> _toggleMaximize() async {
+    if (await windowManager.isMaximized()) {
+      await windowManager.unmaximize();
+    } else {
+      await windowManager.maximize();
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     if (!PlatformHelper.isDesktop) return const SizedBox.shrink();
 
-    return DragToMoveArea(
-      child: Container(
-        height: 38,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: const BoxDecoration(
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onDoubleTap: _toggleMaximize,
+      child: Material(
+        color: AppColors.background,
+        child: Container(
+          height: 36,
+          width: double.infinity,
           color: AppColors.background,
-          border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
-        ),
-        child: Row(
-          children: [
-            // App Branding Icon & Name
-            Container(
-              width: 14,
-              height: 14,
-              decoration: const BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accent,
+          child: Row(
+            children: [
+              Expanded(
+                child: DragToMoveArea(
+                  child: Container(
+                    height: double.infinity,
+                    color: AppColors.background,
+                    padding: const EdgeInsets.only(left: 14),
+                    alignment: Alignment.centerLeft,
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          AppConstants.appName,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textTertiary,
+                            letterSpacing: 0.3,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              'STRIPX v3',
-              style: AppTypography.caption.copyWith(
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
-                color: AppColors.textPrimary,
+              if (widget.showTrayButton && widget.onMinimizeToTray != null)
+                _CaptionButton(
+                  icon: Icons.vertical_align_bottom_rounded,
+                  tooltip: 'Minimize to tray',
+                  onTap: widget.onMinimizeToTray,
+                ),
+              _CaptionButton(
+                icon: Icons.remove_rounded,
+                tooltip: 'Minimize',
+                onTap: () => windowManager.minimize(),
               ),
-            ),
-            const Spacer(),
-            // Minimize to System Tray Button (shown when minimize to tray on close is off)
-            if (showTrayButton && onMinimizeToTray != null)
-              _buildWindowButton(
-                icon: Icons.vertical_align_bottom_outlined,
-                tooltip: 'Minimize to Tray',
-                onTap: onMinimizeToTray,
+              _CaptionButton(
+                icon: _isMaximized
+                    ? Icons.filter_none_rounded
+                    : Icons.crop_square_rounded,
+                iconSize: _isMaximized ? 12 : 14,
+                tooltip: _isMaximized ? 'Restore' : 'Maximize',
+                onTap: _toggleMaximize,
               ),
-            // Standard Window Controls
-            _buildWindowButton(
-              icon: Icons.remove,
-              tooltip: 'Minimize',
-              onTap: () => windowManager.minimize(),
-            ),
-            _buildWindowButton(
-              icon: Icons.crop_square_outlined,
-              tooltip: 'Maximize / Restore',
-              onTap: () async {
-                final isMax = await windowManager.isMaximized();
-                if (isMax) {
-                  await windowManager.unmaximize();
-                } else {
-                  await windowManager.maximize();
-                }
-              },
-            ),
-            _buildWindowButton(
-              icon: Icons.close,
-              tooltip: 'Close',
-              isClose: true,
-              onTap: onClose ?? () => windowManager.close(),
-            ),
-          ],
+              _CaptionButton(
+                icon: Icons.close_rounded,
+                iconSize: 16,
+                tooltip: 'Close',
+                isClose: true,
+                onTap: widget.onClose ?? () => windowManager.close(),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _buildWindowButton({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback? onTap,
-    bool isClose = false,
-  }) {
+class _CaptionButton extends StatefulWidget {
+  final IconData icon;
+  final double iconSize;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool isClose;
+
+  const _CaptionButton({
+    required this.icon,
+    this.iconSize = 15,
+    required this.tooltip,
+    required this.onTap,
+    this.isClose = false,
+  });
+
+  @override
+  State<_CaptionButton> createState() => _CaptionButtonState();
+}
+
+class _CaptionButtonState extends State<_CaptionButton> {
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final bgColor = _hovered
+        ? (widget.isClose ? const Color(0xFFE81123) : AppColors.surfaceElevated)
+        : AppColors.background;
+    final fgColor = _hovered
+        ? Colors.white
+        : AppColors.textSecondary;
+
     return Tooltip(
-      message: tooltip,
+      message: widget.tooltip,
       waitDuration: const Duration(milliseconds: 500),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(4),
-        hoverColor: isClose
-            ? AppColors.error.withAlpha(50)
-            : AppColors.surfaceHighlight,
-        child: SizedBox(
-          width: 34,
-          height: 28,
-          child: Icon(
-            icon,
-            size: 14,
-            color: isClose ? AppColors.error : AppColors.textSecondary,
+      child: MouseRegion(
+        onEnter: (_) => setState(() => _hovered = true),
+        onExit: (_) => setState(() => _hovered = false),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: widget.onTap,
+          child: Container(
+            width: 46,
+            height: 36,
+            color: bgColor,
+            alignment: Alignment.center,
+            child: Icon(widget.icon, size: widget.iconSize, color: fgColor),
           ),
         ),
       ),

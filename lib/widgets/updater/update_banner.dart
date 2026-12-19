@@ -57,10 +57,10 @@ class UpdateBanner extends StatelessWidget {
           Expanded(
             child: Text(
               isReady
-                  ? 'Update v$version is ready. Restart to apply changes.'
+                  ? 'Update $version is ready. Restart to apply changes.'
                   : (isDownloading
-                        ? 'Downloading v$version (${(updateState.progress.progress * 100).round()}%)...'
-                        : 'StripX v$version is available.'),
+                        ? 'Downloading $version (${(updateState.progress.progress * 100).round()}%)...'
+                        : 'StripX $version is available.'),
               style: AppTypography.caption.copyWith(
                 color: AppColors.textPrimary,
                 fontWeight: FontWeight.w500,

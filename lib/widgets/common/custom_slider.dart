@@ -61,29 +61,35 @@ class CustomSlider extends StatelessWidget {
               Expanded(
                 child: Row(
                   children: [
-                    Icon(icon, size: 16, color: activeColor),
-                    const SizedBox(width: 8),
+                    Icon(icon, size: 20, color: activeColor),
+                    const SizedBox(width: 10),
                     Flexible(
                       child: Text(
                         label,
-                        style: AppTypography.body,
+                        style: AppTypography.body.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceElevated,
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(7),
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text(
                   valueDisplay,
                   style: AppTypography.mono.copyWith(
+                    fontSize: 13.5,
                     color: activeColor,
                     fontWeight: FontWeight.w600,
                   ),
@@ -91,14 +97,14 @@ class CustomSlider extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 8),
           Row(
             children: [
               IconButton(
-                icon: const Icon(Icons.remove, size: 16),
+                icon: const Icon(Icons.remove, size: 19),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                splashRadius: 16,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                splashRadius: 18,
                 color: AppColors.textSecondary,
                 onPressed: enabled ? _stepDown : null,
               ),
@@ -122,10 +128,10 @@ class CustomSlider extends StatelessWidget {
                 ),
               ),
               IconButton(
-                icon: const Icon(Icons.add, size: 16),
+                icon: const Icon(Icons.add, size: 19),
                 padding: EdgeInsets.zero,
-                constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-                splashRadius: 16,
+                constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                splashRadius: 18,
                 color: AppColors.textSecondary,
                 onPressed: enabled ? _stepUp : null,
               ),

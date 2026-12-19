@@ -5,6 +5,7 @@ on:
     branches: [ main ]
     tags:
       - 'v*'
+      - '*v'
   pull_request:
     branches: [ main ]
   workflow_dispatch:
@@ -78,15 +79,16 @@ jobs:
 
       - name: Build Android Release APK
         env:
-          KEY_DATA: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.STRIPX_KEYSTORE_BASE64 || '' }}
+          KEY_DATA: ${{ (startsWith(github.ref, 'refs/tags/v') || (startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, 'v'))) && secrets.STRIPX_KEYSTORE_BASE64 || '' }}
           STRIPX_STORE_PASSWORD: ${{ secrets.STRIPX_STORE_PASSWORD }}
           STRIPX_ALIAS: ${{ secrets.STRIPX_ALIAS }}
           STRIPX_KEY_PASSWORD: ${{ secrets.STRIPX_KEY_PASSWORD }}
         run: |
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            test -n "$KEY_DATA" || exit 1
-            export STRIPX_KEYSTORE="$RUNNER_TEMP/release.jks"
-            printf '%s' "$KEY_DATA" | base64 -d > "$STRIPX_KEYSTORE"
+          if [[ "$GITHUB_REF" == refs/tags/v* || "$GITHUB_REF" == refs/tags/*v ]]; then
+            if [[ -n "$KEY_DATA" ]]; then
+              export STRIPX_KEYSTORE="$RUNNER_TEMP/release.jks"
+              printf '%s' "$KEY_DATA" | base64 -d > "$STRIPX_KEYSTORE"
+            fi
           fi
           flutter build apk --release
 
@@ -99,7 +101,7 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [build-windows, build-android]
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || (startsWith(github.ref, 'refs/tags/') && endsWith(github.ref, 'v'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
