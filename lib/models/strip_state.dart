@@ -38,8 +38,8 @@ class StripState {
     this.power = true,
     this.brightness = 0.85,
     this.speed = 50,
-    this.primaryColor = const Color(0xFF00E5FF), // Electric Cyan
-    this.secondaryColor = const Color(0xFF8B5CF6), // Vapor Violet
+    this.primaryColor = const Color(0xFF4F8CFF),
+    this.secondaryColor = const Color(0xFF8B72F8),
     this.mode = StripMode.wave,
     this.audioSensitivity = 0.65,
     this.smoothTransitions = true,
@@ -91,10 +91,10 @@ class StripState {
       speed: (json['speed'] as num?)?.toInt() ?? 50,
       primaryColor: json['primaryColor'] != null
           ? Color((json['primaryColor'] as num).toInt())
-          : const Color(0xFF00E5FF),
+          : const Color(0xFF4F8CFF),
       secondaryColor: json['secondaryColor'] != null
           ? Color((json['secondaryColor'] as num).toInt())
-          : const Color(0xFF8B5CF6),
+          : const Color(0xFF8B72F8),
       mode: StripMode.fromString(json['mode'] as String?),
       audioSensitivity: (json['audioSensitivity'] as num?)?.toDouble() ?? 0.65,
       smoothTransitions: json['smoothTransitions'] as bool? ?? true,

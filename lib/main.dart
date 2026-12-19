@@ -156,15 +156,7 @@ class _StripXAppState extends ConsumerState<StripXApp> {
       title: 'StripX v3',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      builder: (context, child) {
-        // Exclude semantics on Desktop to bypass Flutter Windows accessibility_bridge.cc AXTree bug
-        if (PlatformHelper.isDesktop) {
-          return ExcludeSemantics(
-            child: child ?? const SizedBox.shrink(),
-          );
-        }
-        return child ?? const SizedBox.shrink();
-      },
+      builder: (context, child) => child ?? const SizedBox.shrink(),
       home: const MainScreen(),
     );
   }

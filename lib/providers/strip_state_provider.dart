@@ -114,6 +114,26 @@ class StripStateNotifier extends Notifier<StripState> {
     });
   }
 
+  /// Apply a complete saved scene in one state transition and synchronize peers.
+  void applyState(StripState next) {
+    state = next;
+    AnimationEngine().updateState(state);
+    onNetworkBroadcast?.call('power', next.power);
+    onNetworkBroadcast?.call('brightness', next.brightness);
+    onNetworkBroadcast?.call('speed', next.speed);
+    onNetworkBroadcast?.call('mode', next.mode.name);
+    onNetworkBroadcast?.call('primaryColor', next.primaryColor.toARGB32());
+    onNetworkBroadcast?.call('secondaryColor', next.secondaryColor.toARGB32());
+    onNetworkBroadcast?.call('audioSensitivity', next.audioSensitivity);
+    onNetworkBroadcast?.call('smoothTransitions', next.smoothTransitions);
+    onBleBroadcast?.call('power', next.power);
+    onBleBroadcast?.call('brightness', next.brightness);
+    onBleBroadcast?.call('speed', next.speed);
+    onBleBroadcast?.call('mode', next.mode.name);
+    onBleBroadcast?.call('primaryColor', next.primaryColor.toARGB32());
+    _persist();
+  }
+
   void setSmoothTransitions(bool value) {
     state = state.copyWith(smoothTransitions: value);
     onNetworkBroadcast?.call('smoothTransitions', value);

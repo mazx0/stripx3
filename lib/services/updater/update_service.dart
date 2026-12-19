@@ -40,7 +40,7 @@ class UpdateProgress {
 typedef OnUpdateStatusChanged = void Function(UpdateStatus status, String? message);
 typedef OnUpdateProgressChanged = void Function(UpdateProgress progress);
 
-/// Discord-style self-hosted auto-update service.
+/// Manifest-based update checks and platform package installation.
 class UpdateService {
   UpdateStatus _status = UpdateStatus.idle;
   UpdateManifest? _manifest;
@@ -119,23 +119,40 @@ class UpdateService {
     }
 
     _setStatus(UpdateStatus.downloading);
+    http.Client? client;
+    File? outputFile;
+    IOSink? outputSink;
 
     try {
       final tempDir = await getTemporaryDirectory();
-      final ext = PlatformHelper.isWindows ? '.exe' : '.apk';
-      final fileName = 'stripx3v_v${_manifest!.version}$ext';
+      final uri = Uri.parse(downloadUrl);
+      final ext = PlatformHelper.isWindows ? p.extension(uri.path).toLowerCase() : '.apk';
+      if (ext.isEmpty) {
+        throw const FormatException('Update URL must include a file extension');
+      }
+      final safeVersion = _manifest!.version.replaceAll(RegExp(r'[^A-Za-z0-9._-]'), '_');
+      final fileName = 'stripx3v_$safeVersion$ext';
       final file = File(p.join(tempDir.path, fileName));
+      outputFile = file;
 
-      final request = http.Request('GET', Uri.parse(downloadUrl));
-      final response = await http.Client().send(request);
+      final downloadClient = http.Client();
+      client = downloadClient;
+      final request = http.Request('GET', uri);
+      final response = await downloadClient.send(request).timeout(const Duration(seconds: 30));
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        downloadClient.close();
+        client = null;
+        throw HttpException('Update download returned HTTP ${response.statusCode}', uri: uri);
+      }
 
       final totalBytes = response.contentLength ?? 0;
       int receivedBytes = 0;
       final startTime = DateTime.now();
 
       final sink = file.openWrite();
+      outputSink = sink;
 
-      await for (final chunk in response.stream) {
+      await for (final chunk in response.stream.timeout(const Duration(seconds: 60))) {
         sink.add(chunk);
         receivedBytes += chunk.length;
 
@@ -154,11 +171,19 @@ class UpdateService {
 
       await sink.flush();
       await sink.close();
+      outputSink = null;
+      downloadClient.close();
+      client = null;
 
       _downloadedFilePath = file.path;
       _setStatus(UpdateStatus.readyToInstall);
       return true;
     } catch (e) {
+      client?.close();
+      try {
+        await outputSink?.close();
+        if (outputFile != null && await outputFile.exists()) await outputFile.delete();
+      } catch (_) {}
       _setStatus(UpdateStatus.error, 'Download failed: $e');
       return false;
     }

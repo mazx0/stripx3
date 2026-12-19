@@ -1,9 +1,8 @@
 import 'dart:io';
+
 import 'package:path/path.dart' as p;
 
-/// Handles seamless self-updating on Windows Desktop.
-/// Writes and executes a background detached batch script that waits for
-/// the current process to terminate, replaces the binary/files, and restarts the app.
+/// Applies portable Windows updates after the running process exits.
 class WindowsUpdater {
   WindowsUpdater._();
 
@@ -11,65 +10,68 @@ class WindowsUpdater {
     if (!Platform.isWindows) return false;
 
     try {
-      final currentExe = Platform.resolvedExecutable;
-      final tempDir = Directory.systemTemp.path;
-      final scriptPath = p.join(tempDir, 'stripx_update_${DateTime.now().millisecondsSinceEpoch}.bat');
+      final executable = Platform.resolvedExecutable;
+      final extension = p.extension(downloadedFilePath).toLowerCase();
+      final scriptPath = p.join(
+        Directory.systemTemp.path,
+        'stripx_update_${DateTime.now().millisecondsSinceEpoch}.${extension == '.zip' ? 'ps1' : 'bat'}',
+      );
 
-      final ext = p.extension(downloadedFilePath).toLowerCase();
-
-      String scriptContent;
-      if (ext == '.exe' && !downloadedFilePath.toLowerCase().contains('setup')) {
-        // Direct executable replacement
-        scriptContent = '''
-@echo off
+      if (extension == '.zip') {
+        // CI's portable archive contains the Release folder contents at its root.
+        // Expand over the current app directory only after Windows releases its file locks.
+        await File(scriptPath).writeAsString(r'''
+param([string]$ArchivePath, [string]$ExecutablePath, [int]$ProcessId)
+$ErrorActionPreference = 'Stop'
+try {
+  while (Get-Process -Id $ProcessId -ErrorAction SilentlyContinue) {
+    Start-Sleep -Milliseconds 400
+  }
+  $destination = Split-Path -Parent $ExecutablePath
+  Expand-Archive -LiteralPath $ArchivePath -DestinationPath $destination -Force
+  Start-Process -FilePath $ExecutablePath
+  Remove-Item -LiteralPath $ArchivePath -Force -ErrorAction SilentlyContinue
+} finally {
+  Remove-Item -LiteralPath $MyInvocation.MyCommand.Path -Force -ErrorAction SilentlyContinue
+}
+''');
+        await Process.start(
+          'powershell.exe',
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            scriptPath,
+            downloadedFilePath,
+            executable,
+            pid.toString(),
+          ],
+          mode: ProcessStartMode.detached,
+        );
+      } else {
+        final isPortableExe = extension == '.exe' && !p.basename(downloadedFilePath).toLowerCase().contains('setup');
+        final script = isPortableExe
+            ? '''@echo off
 setlocal
-echo Updating StripX v3...
-timeout /t 1 /nobreak > nul
-
 :WAIT_LOOP
-tasklist /fi "imagename eq ${p.basename(currentExe)}" | find /i "${p.basename(currentExe)}" > nul
-if %ERRORLEVEL% == 0 (
-    timeout /t 1 /nobreak > nul
-    goto WAIT_LOOP
-)
-
-echo Replacing executable...
-copy /Y "$downloadedFilePath" "$currentExe" > nul
-if %ERRORLEVEL% NEQ 0 (
-    echo Retrying in 1s...
-    timeout /t 1 /nobreak > nul
-    copy /Y "$downloadedFilePath" "$currentExe" > nul
-)
-
-echo Restarting StripX v3...
-start "" "$currentExe"
-
-echo Cleaning up...
+tasklist /fi "imagename eq ${p.basename(executable)}" | find /i "${p.basename(executable)}" > nul
+if %ERRORLEVEL% == 0 ( timeout /t 1 /nobreak > nul & goto WAIT_LOOP )
+copy /Y "$downloadedFilePath" "$executable" > nul
+if %ERRORLEVEL% NEQ 0 exit /b 1
+start "" "$executable"
 del "$downloadedFilePath" > nul 2>&1
 (goto) 2>nul & del "%~f0"
-''';
-      } else {
-        // Installer / Setup execution
-        scriptContent = '''
-@echo off
-setlocal
-echo Launching StripX v3 Installer...
-timeout /t 1 /nobreak > nul
+'''
+            : '''@echo off
 start "" "$downloadedFilePath"
 (goto) 2>nul & del "%~f0"
 ''';
+        await File(scriptPath).writeAsString(script);
+        await Process.start('cmd.exe', ['/c', scriptPath], mode: ProcessStartMode.detached);
       }
 
-      await File(scriptPath).writeAsString(scriptContent);
-
-      // Launch the detached batch script
-      await Process.start(
-        'cmd.exe',
-        ['/c', scriptPath],
-        mode: ProcessStartMode.detached,
-      );
-
-      // Gracefully exit the current Flutter application
       exit(0);
     } catch (_) {
       return false;

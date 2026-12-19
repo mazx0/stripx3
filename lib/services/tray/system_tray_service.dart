@@ -14,6 +14,7 @@ class SystemTrayService with TrayListener, WindowListener {
   SystemTrayService._internal();
 
   bool _initialized = false;
+  bool _trayReady = false;
   bool _minimizeToTrayOnClose = true;
   OnTrayPowerToggleCallback? onTrayPowerToggle;
 
@@ -42,16 +43,32 @@ class SystemTrayService with TrayListener, WindowListener {
         await windowManager.focus();
       });
 
-      await windowManager.setPreventClose(true);
-      windowManager.addListener(this);
-
-      // System Tray Initialization
+      // A failed tray setup must never leave the app unable to close.
       trayManager.addListener(this);
-      await _setupTray();
+      _trayReady = await _setupTray();
+      if (_trayReady) {
+        await windowManager.setPreventClose(true);
+        windowManager.addListener(this);
+      } else {
+        trayManager.removeListener(this);
+        await windowManager.setPreventClose(false);
+        try {
+          await trayManager.destroy();
+        } catch (_) {}
+      }
 
       _initialized = true;
     } catch (_) {
-      // Graceful fallback if window_manager / tray fails on certain environments
+      // Never strand the app when a tray or window plugin is unavailable.
+      trayManager.removeListener(this);
+      windowManager.removeListener(this);
+      try {
+        await windowManager.setPreventClose(false);
+      } catch (_) {}
+      try {
+        await trayManager.destroy();
+      } catch (_) {}
+      _trayReady = false;
     }
   }
 
@@ -59,7 +76,7 @@ class SystemTrayService with TrayListener, WindowListener {
     _minimizeToTrayOnClose = value;
   }
 
-  Future<void> _setupTray() async {
+  Future<bool> _setupTray() async {
     try {
       final iconPath = Platform.isWindows ? 'assets/icons/tray_icon.ico' : 'assets/icons/app_icon.png';
       await trayManager.setIcon(iconPath);
@@ -84,14 +101,17 @@ class SystemTrayService with TrayListener, WindowListener {
       );
 
       await trayManager.setContextMenu(menu);
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
   // --- WindowListener Events ---
 
   @override
   void onWindowClose() async {
-    if (_minimizeToTrayOnClose) {
+    if (_trayReady && _minimizeToTrayOnClose) {
       await windowManager.hide();
     } else {
       await dispose();

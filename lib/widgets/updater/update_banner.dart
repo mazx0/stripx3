@@ -4,7 +4,7 @@ import '../../core/constants/app_typography.dart';
 import '../../providers/update_provider.dart';
 import '../../services/updater/update_service.dart';
 
-/// Discord-style quiet update notification banner displayed at top of app.
+/// Compact release update notice displayed at the top of the app.
 class UpdateBanner extends StatelessWidget {
   final UpdateState updateState;
   final VoidCallback onOpenModal;

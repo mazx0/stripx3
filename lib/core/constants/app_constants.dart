@@ -15,10 +15,10 @@ class AppConstants {
       'https://raw.githubusercontent.com/mazx0/stripx3/main/version.json';
 
   // Desktop Window Dimensions
-  static const double desktopDefaultWidth = 1040;
-  static const double desktopDefaultHeight = 740;
-  static const double desktopMinWidth = 840;
-  static const double desktopMinHeight = 580;
+  static const double desktopDefaultWidth = 1280;
+  static const double desktopDefaultHeight = 800;
+  static const double desktopMinWidth = 1000;
+  static const double desktopMinHeight = 680;
 
   // Performance & Network Timers
   static const int pingIntervalMs = 2500;
@@ -26,6 +26,7 @@ class AppConstants {
   static const int autoDiscoveryIntervalSec = 3;
   static const int reconnectBackoffMs = 2000;
   static const int maxRecentIps = 5;
+  static const int maxLightingScenes = 32;
 
   // Storage Keys
   static const String keyRecentIps = 'stripx_recent_ips';
@@ -37,6 +38,7 @@ class AppConstants {
   static const String keyMinimizeToTray = 'stripx_minimize_to_tray';
   static const String keyAutoStartHost = 'stripx_auto_start_host';
   static const String keyStripState = 'stripx_saved_strip_state';
+  static const String keyLightingScenes = 'stripx_lighting_scenes';
   static const String keySavedBleDevices = 'stripx_saved_ble_devices';
   static const String keySelectedAudioDevice = 'stripx_selected_audio_device';
 }
